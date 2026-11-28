@@ -123,3 +123,26 @@ If a regressions occurs after a frontend deployment:
 - All database modifications are executed via sequential migrations (`supabase/migrations/`).
 - **Policy**: Never edit pushed migrations. All database hotfixes must be introduced as new numbered forward migrations (e.g. `0017_...sql`).
 - All financial payment records and receipt numbers are gapless and immutable. Voiding is done exclusively through `void_payment` RPC with mandatory reason preservation.
+
+---
+
+## 8. Staging Deploy (`edubridge-portal-staging`)
+
+A permanent HTTPS staging environment is hosted on Vercel as project `edubridge-portal-staging`:
+
+- **Staging URL**: `https://edubridge-portal-staging.vercel.app`
+- **Function Region**: `icn1` (Seoul, South Korea — co-located with Supabase `ap-northeast-2`, configured in `vercel.json`)
+- **Install Command**: `npm install --legacy-peer-deps` (configured in `vercel.json`)
+- **Supabase Redirect URL**: `https://edubridge-portal-staging.vercel.app/**` (added under Authentication → URL Configuration → Redirect URLs)
+
+### How to Redeploy Staging
+- **Option A — Push to `main`** (when Git integration is connected in Vercel):
+  ```bash
+  git push origin main
+  ```
+- **Option B — Manual CLI deploy** from the repo root (linked via `.vercel/project.json` to `edubridge-portal-staging`):
+  ```bash
+  npx vercel --prod
+  ```
+  *(Note: if `.vercel` is not linked yet, run `npx vercel link --project edubridge-portal-staging` first.)*
+
