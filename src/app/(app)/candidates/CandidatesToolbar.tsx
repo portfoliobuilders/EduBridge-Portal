@@ -33,8 +33,9 @@ interface CandidatesToolbarProps {
 }
 
 // One visual style for every filter control (search, comboboxes, toggle, sort).
-// `!bg-white` is needed because Button's `cn` (npm "cn", not tailwind-merge) does not
-// de-duplicate the outline variant's `bg-background` (#F5F6F6), which made comboboxes grey.
+// `!bg-white` pins the fill: staging rendered the comboboxes grey (#F5F6F6, the
+// `bg-background` of Button's outline variant). Root cause not confirmed — `cn` does
+// merge these classes on main — so the override guards against it either way.
 const FILTER_CONTROL_CLASS =
   'h-11 rounded-xl border border-[#E4E7E7] !bg-white text-sm font-medium text-[#0A0A0A] shadow-none transition-colors hover:!bg-[#F5F6F6] hover:border-[#CCEDE5] focus-visible:border-[#00A57E] focus-visible:ring-2 focus-visible:ring-[#00A57E]/25'
 
