@@ -7,9 +7,9 @@ import {
   Copy,
   Check,
   Loader2,
-  DollarSign,
   AlertCircle,
-  XCircle,
+  Ban,
+  Wallet,
   FileSpreadsheet,
   Receipt,
 } from 'lucide-react'
@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatAED } from '@/lib/money'
-import { formatDubaiDateTime, getDubaiDateRange } from '@/lib/date'
+import { formatDubaiDate, formatDubaiDateTime, getDubaiDateRange } from '@/lib/date'
 import { toast } from 'sonner'
 import {
   fetchCollectionsReportAction,
@@ -129,6 +129,25 @@ interface VatMonthRow {
   }
 }
 
+type ReportTabId = 'collections' | 'outstanding' | 'dayend' | 'voids' | 'vat'
+
+interface ReportTab {
+  id: ReportTabId
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+  help: string
+}
+
+const FIELD_CLASS =
+  'w-full h-11 text-sm border border-[#E4E7E7] rounded-xl px-3 bg-white text-[#0A0A0A] outline-none focus-visible:border-[#00A57E] focus-visible:ring-2 focus-visible:ring-[#00A57E]/25'
+const FIELD_LABEL_CLASS = 'text-xs text-[#6B7272] font-medium'
+
+const shiftDate = (isoDate: string, days: number) => {
+  const d = new Date(`${isoDate}T12:00:00+04:00`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
 interface ReportsClientProps {
   filterOptions: FilterOptions
   userRole: string
@@ -143,9 +162,65 @@ export function ReportsClient({
   initialTab = 'collections',
 }: ReportsClientProps) {
   const isOwner = userRole === 'super_admin' || userRole === 'admin' || userRole === 'owner'
-  const [activeTab, setActiveTab] = useState<
-    'collections' | 'outstanding' | 'dayend' | 'voids' | 'vat'
-  >(initialTab)
+
+  // Plain-English tab names + one-line explainers. "Cancelled receipts" (voids) is an
+  // owner/admin audit view only; staff cannot cancel receipts. The SQL RPCs still scope
+  // data by role regardless of what the UI shows.
+  const reportTabs: ReportTab[] = [
+    {
+      id: 'collections',
+      label: 'Collections',
+      icon: Receipt,
+      help: 'Every receipt issued in the selected dates, with mode and purpose.',
+    },
+    {
+      id: 'outstanding',
+      label: 'Balances due',
+      icon: AlertCircle,
+      help: 'Candidates who still owe fees, largest balance first.',
+    },
+    {
+      id: 'dayend',
+      label: 'Daily cash close',
+      icon: Wallet,
+      help: isOwner
+        ? 'What each staff member collected on one day. Count the cash handed over against the “Cash to hand over” figure.'
+        : 'What you collected on one day. Count your cash against “Cash to hand over” before handing it in.',
+    },
+    ...(isOwner
+      ? [
+          {
+            id: 'voids' as const,
+            label: 'Cancelled receipts',
+            icon: Ban,
+            help: 'Receipts cancelled by an owner, with the reason. Cancelled receipts are not counted in any total.',
+          },
+        ]
+      : []),
+    ...(filterOptions.vatEnabled
+      ? [
+          {
+            id: 'vat' as const,
+            label: 'VAT summary',
+            icon: FileSpreadsheet,
+            help: 'Taxable amount and VAT collected per month, for your VAT return.',
+          },
+        ]
+      : []),
+  ]
+
+  const [activeTab, setActiveTabState] = useState<ReportTabId>(() =>
+    reportTabs.some((t) => t.id === initialTab) ? initialTab : 'collections'
+  )
+  const activeTabMeta = reportTabs.find((t) => t.id === activeTab) ?? reportTabs[0]
+
+  // Keep ?tab= in the URL so a report can be bookmarked / shared
+  const setActiveTab = (tab: ReportTabId) => {
+    setActiveTabState(tab)
+    const url = new URL(window.location.href)
+    url.searchParams.set('tab', tab)
+    window.history.replaceState(null, '', url.toString())
+  }
 
   // Filters state
   const defaultToday = getDubaiDateRange('today')
@@ -364,114 +439,96 @@ export function ReportsClient({
 
   return (
     <div className="space-y-6">
-      {/* Top Report Tab Navigation Bar */}
-      <div className="bg-white p-2 rounded-2xl border border-[#E4E7E7] shadow-xs flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto text-xs font-medium">
-          <button
-            onClick={() => setActiveTab('collections')}
-            className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'collections'
-                ? 'bg-[#00A57E] text-white font-semibold shadow-xs'
-                : 'text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6]'
-              }`}
+      {/* Report tabs + one-line explainer */}
+      <div className="bg-white rounded-2xl border border-[#E4E7E7] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2">
+          <div
+            role="tablist"
+            aria-label="Report type"
+            className="flex items-center gap-1 overflow-x-auto no-scrollbar text-sm font-medium -mx-0.5 px-0.5"
           >
-            <Receipt className="w-3.5 h-3.5" />
-            <span>Collections</span>
-          </button>
+            {reportTabs.map((tab) => {
+              const Icon = tab.icon
+              const isActive = activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`h-10 px-3.5 rounded-xl transition-colors flex items-center gap-2 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-1 ${
+                    isActive
+                      ? 'bg-[#00A57E] text-white font-semibold'
+                      : 'text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              )
+            })}
+          </div>
 
-          <button
-            onClick={() => setActiveTab('outstanding')}
-            className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'outstanding'
-                ? 'bg-[#00A57E] text-white font-semibold shadow-xs'
-                : 'text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6]'
-              }`}
+          <a
+            href={getCsvExportUrl()}
+            download
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-[#E4E7E7] bg-white text-sm font-medium text-[#0A0A0A] hover:bg-[#F5F6F6] shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E]"
           >
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span>Outstanding Balances</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('dayend')}
-            className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'dayend'
-                ? 'bg-[#00A57E] text-white font-semibold shadow-xs'
-                : 'text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6]'
-              }`}
-          >
-            <DollarSign className="w-3.5 h-3.5" />
-            <span>Day-End Cash</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('voids')}
-            className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'voids'
-                ? 'bg-[#00A57E] text-white font-semibold shadow-xs'
-                : 'text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6]'
-              }`}
-          >
-            <XCircle className="w-3.5 h-3.5" />
-            <span>Void Logs</span>
-          </button>
-
-          {filterOptions.vatEnabled && (
-            <button
-              onClick={() => setActiveTab('vat')}
-              className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'vat'
-                  ? 'bg-[#00A57E] text-white font-semibold shadow-xs'
-                  : 'text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6]'
-                }`}
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>VAT Summary</span>
-            </button>
-          )}
+            <Download className="w-4 h-4 text-[#00A57E]" aria-hidden="true" />
+            Export CSV
+          </a>
         </div>
-
-        {/* Export CSV action button */}
-        <a href={getCsvExportUrl()} download>
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-[#E4E7E7] text-xs h-9 gap-1.5 rounded-xl hover:bg-[#F5F6F6]"
-          >
-            <Download className="w-3.5 h-3.5 text-[#00A57E]" />
-            <span>Export CSV</span>
-          </Button>
-        </a>
+        <p className="px-4 py-2.5 border-t border-[#E4E7E7] text-sm text-[#6B7272] leading-relaxed">
+          <span className="font-semibold text-[#0A0A0A]">{activeTabMeta.label}:</span> {activeTabMeta.help}
+        </p>
       </div>
 
       {/* Filter Toolbar (Adaptive by Tab) */}
       <Card className="border-[#E4E7E7] rounded-2xl shadow-xs">
         <CardContent className="p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#0A0A0A]">
-            <Filter className="w-3.5 h-3.5 text-[#00A57E]" />
-            <span>Report Filters</span>
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#0A0A0A]">
+            <Filter className="w-4 h-4 text-[#00A57E]" aria-hidden="true" />
+            <span>Filters</span>
+            {!isOwner && activeTab !== 'vat' && (
+              <span className="text-xs font-medium text-[#00805F] bg-[#E6F6F2] border border-[#CCEDE5] rounded-full px-2.5 py-0.5">
+                Showing your receipts only
+              </span>
+            )}
             {isPending && (
-              <span className="text-[11px] text-[#00A57E] flex items-center gap-1 font-normal ml-auto">
-                <Loader2 className="w-3 h-3 animate-spin" />
-                Loading report...
+              <span className="text-xs text-[#00805F] flex items-center gap-1.5 font-normal ml-auto" role="status">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                Loading…
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <form
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 items-end"
+            onSubmit={(e) => {
+              e.preventDefault()
+              loadTabReport()
+            }}
+          >
             {/* Date Filters for Collections and Voids */}
             {(activeTab === 'collections' || activeTab === 'voids') && (
               <>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#6B7272] font-medium">From Date (Dubai)</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className={FIELD_LABEL_CLASS}>From</label>
                   <Input
                     type="date"
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    className="h-9 text-xs border-[#E4E7E7] rounded-xl"
+                    className={FIELD_CLASS}
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#6B7272] font-medium">To Date (Dubai)</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className={FIELD_LABEL_CLASS}>To</label>
                   <Input
                     type="date"
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
-                    className="h-9 text-xs border-[#E4E7E7] rounded-xl"
+                    className={FIELD_CLASS}
                   />
                 </div>
               </>
@@ -479,25 +536,47 @@ export function ReportsClient({
 
             {/* Date Picker for Day-End Cash */}
             {activeTab === 'dayend' && (
-              <div className="space-y-1">
-                <label className="text-[11px] text-[#6B7272] font-medium">Closing Date (Dubai)</label>
-                <Input
-                  type="date"
-                  value={dayEndDate}
-                  onChange={(e) => setDayEndDate(e.target.value)}
-                  className="h-9 text-xs border-[#E4E7E7] rounded-xl"
-                />
+              <div className="space-y-1.5 min-w-0 sm:col-span-2 lg:col-span-2">
+                <label htmlFor="dayend-date" className={FIELD_LABEL_CLASS}>Day</label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="dayend-date"
+                    type="date"
+                    value={dayEndDate}
+                    max={defaultToday.from.slice(0, 10)}
+                    onChange={(e) => setDayEndDate(e.target.value)}
+                    className={FIELD_CLASS}
+                  />
+                  {[
+                    { label: 'Today', value: defaultToday.from.slice(0, 10) },
+                    { label: 'Yesterday', value: shiftDate(defaultToday.from.slice(0, 10), -1) },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => setDayEndDate(chip.value)}
+                      aria-pressed={dayEndDate === chip.value}
+                      className={`h-11 px-3 rounded-xl border text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] ${
+                        dayEndDate === chip.value
+                          ? 'border-[#00A57E] bg-[#E6F6F2] text-[#00805F]'
+                          : 'border-[#E4E7E7] bg-white text-[#0A0A0A] hover:bg-[#F5F6F6]'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
             {/* Year Selector for VAT Summary */}
             {activeTab === 'vat' && (
-              <div className="space-y-1">
-                <label className="text-[11px] text-[#6B7272] font-medium">Tax Year</label>
+              <div className="space-y-1.5 min-w-0">
+                <label className={FIELD_LABEL_CLASS}>Tax year</label>
                 <select
                   value={vatYear}
                   onChange={(e) => setVatYear(parseInt(e.target.value, 10))}
-                  className="w-full h-9 text-xs border border-[#E4E7E7] rounded-xl px-2.5 bg-white"
+                  className={FIELD_CLASS}
                 >
                   {[2024, 2025, 2026, 2027].map((y) => (
                     <option key={y} value={y}>
@@ -509,16 +588,16 @@ export function ReportsClient({
             )}
 
             {/* Staff Filter (Owner can choose; Staff forced to self) */}
-            {activeTab !== 'vat' && (
-              <div className="space-y-1">
-                <label className="text-[11px] text-[#6B7272] font-medium">Staff Member</label>
+            {activeTab !== 'vat' && isOwner && (
+              <div className="space-y-1.5 min-w-0">
+                <label className={FIELD_LABEL_CLASS}>Staff member</label>
                 {isOwner ? (
                   <select
                     value={selectedStaff}
                     onChange={(e) => setSelectedStaff(e.target.value)}
-                    className="w-full h-9 text-xs border border-[#E4E7E7] rounded-xl px-2.5 bg-white"
+                    className={FIELD_CLASS}
                   >
-                    <option value="">All Staff Members</option>
+                    <option value="">All staff</option>
                     {filterOptions.staffList.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.full_name}
@@ -538,14 +617,14 @@ export function ReportsClient({
             {/* Mode & Purpose Filters (Collections only) */}
             {activeTab === 'collections' && (
               <>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#6B7272] font-medium">Payment Mode</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className={FIELD_LABEL_CLASS}>Payment mode</label>
                   <select
                     value={selectedMode}
                     onChange={(e) => setSelectedMode(e.target.value)}
-                    className="w-full h-9 text-xs border border-[#E4E7E7] rounded-xl px-2.5 bg-white"
+                    className={FIELD_CLASS}
                   >
-                    <option value="">All Modes</option>
+                    <option value="">All modes</option>
                     <option value="cash">Cash</option>
                     <option value="card">Card</option>
                     <option value="link">Payment Link</option>
@@ -553,14 +632,14 @@ export function ReportsClient({
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#6B7272] font-medium">Payment Purpose</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className={FIELD_LABEL_CLASS}>Purpose</label>
                   <select
                     value={selectedPurpose}
                     onChange={(e) => setSelectedPurpose(e.target.value)}
-                    className="w-full h-9 text-xs border border-[#E4E7E7] rounded-xl px-2.5 bg-white"
+                    className={FIELD_CLASS}
                   >
-                    <option value="">All Purposes</option>
+                    <option value="">All purposes</option>
                     <option value="admission">Admission</option>
                     <option value="repayment">Repayment</option>
                     <option value="other">Other</option>
@@ -572,17 +651,17 @@ export function ReportsClient({
             {/* University & Course Filters (Collections and Outstanding) */}
             {(activeTab === 'collections' || activeTab === 'outstanding') && (
               <>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#6B7272] font-medium">University</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className={FIELD_LABEL_CLASS}>University</label>
                   <select
                     value={selectedUni}
                     onChange={(e) => {
                       setSelectedUni(e.target.value)
                       setSelectedCourse('')
                     }}
-                    className="w-full h-9 text-xs border border-[#E4E7E7] rounded-xl px-2.5 bg-white"
+                    className={FIELD_CLASS}
                   >
-                    <option value="">All Universities</option>
+                    <option value="">All universities</option>
                     {filterOptions.universities.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.name}
@@ -591,14 +670,14 @@ export function ReportsClient({
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#6B7272] font-medium">Course</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className={FIELD_LABEL_CLASS}>Course</label>
                   <select
                     value={selectedCourse}
                     onChange={(e) => setSelectedCourse(e.target.value)}
-                    className="w-full h-9 text-xs border border-[#E4E7E7] rounded-xl px-2.5 bg-white"
+                    className={FIELD_CLASS}
                   >
-                    <option value="">All Courses</option>
+                    <option value="">All courses</option>
                     {filteredCourses.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -608,16 +687,16 @@ export function ReportsClient({
                 </div>
               </>
             )}
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <Button
-              onClick={() => loadTabReport()}
-              className="bg-[#00A57E] hover:bg-[#00805F] text-white rounded-xl h-8 px-4 text-xs font-medium"
-            >
-              Apply Filters
-            </Button>
-          </div>
+            <div className="flex sm:justify-end lg:col-start-auto">
+              <Button
+                type="submit"
+                disabled={isPending}
+                className="w-full sm:w-auto bg-[#00A57E] hover:bg-[#00805F] text-white rounded-xl h-11 px-5 text-sm font-semibold"
+              >
+                Show report
+              </Button>
+            </div>
+          </form>
         </CardContent>
       </Card>
 
@@ -842,178 +921,142 @@ export function ReportsClient({
       {/* TAB 3: DAY-END CASH REPORT */}
       {activeTab === 'dayend' && (
         <div className="space-y-4">
-          {/* Day Totals Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-white p-4 rounded-2xl border border-[#E4E7E7] shadow-xs">
-              <span className="text-[11px] font-semibold text-[#6B7272] uppercase tracking-wider">
-                Total Cash Count (In-Hand)
-              </span>
-              <div className="text-xl font-bold font-mono text-emerald-700 mt-1 tabular-nums">
-                {formatAED(dayEndData?.totals?.cash_total || 0)}
-              </div>
-              <p className="text-[11px] text-[#6B7272] mt-0.5">
-                {dayEndData?.totals?.cash_count || 0} cash transactions
-              </p>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-[#E4E7E7] shadow-xs">
-              <span className="text-[11px] font-semibold text-[#6B7272] uppercase tracking-wider">
-                Non-Cash Collections
-              </span>
-              <div className="text-xl font-bold font-mono text-blue-700 mt-1 tabular-nums">
-                {formatAED(dayEndData?.totals?.non_cash_total || 0)}
-              </div>
-              <p className="text-[11px] text-[#6B7272] mt-0.5">
-                {dayEndData?.totals?.non_cash_count || 0} card, link & bank transfers
-              </p>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-[#E4E7E7] shadow-xs">
-              <span className="text-[11px] font-semibold text-[#6B7272] uppercase tracking-wider">
-                Grand Total Collected
-              </span>
-              <div className="text-xl font-bold font-mono text-[#00A57E] mt-1 tabular-nums">
-                {formatAED(dayEndData?.totals?.total_collected || 0)}
-              </div>
-              <p className="text-[11px] text-[#6B7272] mt-0.5">
-                {dayEndData?.totals?.total_receipts || 0} total receipts issued on {dayEndDate}
-              </p>
-            </div>
+            <SummaryCard
+              label="Cash to hand over"
+              value={formatAED(dayEndData?.totals?.cash_total || 0)}
+              note={`${dayEndData?.totals?.cash_count || 0} cash receipts`}
+              emphasis
+            />
+            <SummaryCard
+              label="Card, link & bank"
+              value={formatAED(dayEndData?.totals?.non_cash_total || 0)}
+              note={`${dayEndData?.totals?.non_cash_count || 0} receipts — already in the bank`}
+            />
+            <SummaryCard
+              label="Total collected"
+              value={formatAED(dayEndData?.totals?.total_collected || 0)}
+              note={`${dayEndData?.totals?.total_receipts || 0} receipts on ${formatDubaiDate(dayEndDate)}`}
+            />
           </div>
 
-          {/* Breakdown Per Staff Member */}
           <Card className="border-[#E4E7E7] rounded-2xl shadow-xs overflow-hidden">
-            <CardHeader className="bg-[#F5F6F6] border-b border-[#E4E7E7] py-3.5">
-              <CardTitle className="text-xs font-semibold text-[#0A0A0A] uppercase tracking-wider">
-                Staff Closing Breakdown for {dayEndDate}
+            <CardHeader className="border-b border-[#E4E7E7] py-3.5 px-4">
+              <CardTitle className="text-sm font-semibold text-[#0A0A0A]">
+                {isOwner ? 'By staff member' : 'Your collection'} · {formatDubaiDate(dayEndDate)}
               </CardTitle>
             </CardHeader>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F5F6F6] text-[#6B7272] border-b border-[#E4E7E7] uppercase font-semibold tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Staff Member</th>
-                    <th className="py-3 px-4 text-right">Cash In-Hand</th>
-                    <th className="py-3 px-4 text-right">Card</th>
-                    <th className="py-3 px-4 text-right">Payment Link</th>
-                    <th className="py-3 px-4 text-right">Bank Transfer</th>
-                    <th className="py-3 px-4 text-right">Staff Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E7E7] font-mono tabular-nums">
-                  {dayEndData?.staff_summary && dayEndData.staff_summary.length > 0 ? (
-                    dayEndData.staff_summary.map((s: DayEndStaffSummary) => (
-                      <tr key={s.staff_id} className="hover:bg-[#F5F6F6]/40 transition">
-                        <td className="py-3 px-4 font-sans font-medium text-[#0A0A0A]">
-                          {s.staff_name}
+            {dayEndData?.staff_summary && dayEndData.staff_summary.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-left text-sm">
+                  <thead className="bg-[#F5F6F6] text-[#6B7272] border-b border-[#E4E7E7] text-xs font-semibold">
+                    <tr>
+                      <th scope="col" className="py-3 px-4">Staff member</th>
+                      <th scope="col" className="py-3 px-4 text-right">Cash to hand over</th>
+                      <th scope="col" className="py-3 px-4 text-right">Card</th>
+                      <th scope="col" className="py-3 px-4 text-right">Payment link</th>
+                      <th scope="col" className="py-3 px-4 text-right">Bank transfer</th>
+                      <th scope="col" className="py-3 px-4 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E7E7] tabular-nums">
+                    {dayEndData.staff_summary.map((s: DayEndStaffSummary) => (
+                      <tr key={s.staff_id} className="hover:bg-[#F5F6F6]/60 transition-colors">
+                        <td className="py-3 px-4 font-medium text-[#0A0A0A]">{s.staff_name}</td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <span className="font-semibold text-[#0A0A0A]">{formatAED(Number(s.cash_total))}</span>
+                          <span className="block text-xs text-[#6B7272]">{s.cash_count} receipts</span>
                         </td>
-                        <td className="py-3 px-4 text-right font-bold text-emerald-700">
-                          {formatAED(Number(s.cash_total))}
-                          <span className="text-[10px] text-[#6B7272] ml-1">({s.cash_count})</span>
-                        </td>
-                        <td className="py-3 px-4 text-right text-[#0A0A0A]">
-                          {formatAED(Number(s.card_total))}
-                        </td>
-                        <td className="py-3 px-4 text-right text-[#0A0A0A]">
-                          {formatAED(Number(s.link_total))}
-                        </td>
-                        <td className="py-3 px-4 text-right text-[#0A0A0A]">
-                          {formatAED(Number(s.bank_transfer_total))}
-                        </td>
-                        <td className="py-3 px-4 text-right font-bold text-[#00A57E]">
+                        <td className="py-3 px-4 text-right whitespace-nowrap text-[#0A0A0A]">{formatAED(Number(s.card_total))}</td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap text-[#0A0A0A]">{formatAED(Number(s.link_total))}</td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap text-[#0A0A0A]">{formatAED(Number(s.bank_transfer_total))}</td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap font-semibold text-[#00805F]">
                           {formatAED(Number(s.total_collected))}
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={6} className="py-6 text-center text-muted-foreground font-sans">
-                        No transactions recorded on {dayEndDate}.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyReport
+                title={`No receipts on ${formatDubaiDate(dayEndDate)}`}
+                body="Nothing was collected on this day. Pick another day above to see its cash close."
+              />
+            )}
           </Card>
         </div>
       )}
 
       {/* TAB 4: VOIDS REPORT */}
-      {activeTab === 'voids' && (
+      {activeTab === 'voids' && isOwner && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="bg-white p-4 rounded-2xl border border-[#E4E7E7] shadow-xs">
-              <span className="text-[11px] font-semibold text-[#6B7272] uppercase tracking-wider">
-                Total Voided Volume
-              </span>
-              <div className="text-xl font-bold font-mono text-red-700 mt-1 tabular-nums">
-                {formatAED(voidsData?.totals?.total_voided_amount || 0)}
-              </div>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-[#E4E7E7] shadow-xs">
-              <span className="text-[11px] font-semibold text-[#6B7272] uppercase tracking-wider">
-                Voided Vouchers Count
-              </span>
-              <div className="text-xl font-bold font-mono text-[#0A0A0A] mt-1 tabular-nums">
-                {voidsData?.totals?.count || 0}
-              </div>
-            </div>
+            <SummaryCard
+              label="Cancelled receipts"
+              value={String(voidsData?.totals?.count || 0)}
+              note="In the selected dates"
+            />
+            <SummaryCard
+              label="Amount cancelled"
+              value={formatAED(voidsData?.totals?.total_voided_amount || 0)}
+              note="Already excluded from collections and balances"
+            />
           </div>
 
           <Card className="border-[#E4E7E7] rounded-2xl shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F5F6F6] text-[#6B7272] border-b border-[#E4E7E7] uppercase font-semibold tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Receipt No</th>
-                    <th className="py-3 px-4">Candidate</th>
-                    <th className="py-3 px-4 text-right">Amount</th>
-                    <th className="py-3 px-4">Received By</th>
-                    <th className="py-3 px-4">Voided By</th>
-                    <th className="py-3 px-4">Void Date & Time</th>
-                    <th className="py-3 px-4">Mandatory Void Reason</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E7E7]">
-                  {voidsData?.rows && voidsData.rows.length > 0 ? (
-                    voidsData.rows.map((r: VoidsRow) => (
-                      <tr key={r.id} className="hover:bg-[#F5F6F6]/40 transition">
-                        <td className="py-3 px-4 font-mono font-semibold text-red-700">
-                          <a href={`/receipts/${r.id}`} className="hover:underline">
+            {voidsData?.rows && voidsData.rows.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[860px] text-left text-sm">
+                  <thead className="bg-[#F5F6F6] text-[#6B7272] border-b border-[#E4E7E7] text-xs font-semibold">
+                    <tr>
+                      <th scope="col" className="py-3 px-4">Receipt</th>
+                      <th scope="col" className="py-3 px-4">Candidate</th>
+                      <th scope="col" className="py-3 px-4 text-right">Amount</th>
+                      <th scope="col" className="py-3 px-4">Issued by</th>
+                      <th scope="col" className="py-3 px-4">Cancelled by</th>
+                      <th scope="col" className="py-3 px-4">Cancelled on</th>
+                      <th scope="col" className="py-3 px-4 w-[28%]">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E7E7] align-top">
+                    {voidsData.rows.map((r: VoidsRow) => (
+                      <tr key={r.id} className="hover:bg-[#F5F6F6]/60 transition-colors">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <a
+                            href={`/receipts/${r.id}`}
+                            className="font-mono text-sm font-semibold text-[#0A0A0A] hover:text-[#00805F] hover:underline rounded outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E]"
+                          >
                             {r.receipt_no}
                           </a>
+                          <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-[#C53030] bg-[#C53030]/10 rounded px-1.5 py-0.5">
+                            Void
+                          </span>
                         </td>
                         <td className="py-3 px-4 text-[#0A0A0A]">
                           <div className="font-medium">{r.student_name}</div>
-                          <div className="text-[11px] text-[#6B7272] font-mono">{r.student_code}</div>
+                          <div className="text-xs text-[#6B7272] font-mono">{r.student_code}</div>
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-red-700 tabular-nums">
+                        <td className="py-3 px-4 text-right whitespace-nowrap tabular-nums text-[#6B7272] line-through decoration-[#C53030]/60">
                           {formatAED(Number(r.amount))}
                         </td>
-                        <td className="py-3 px-4 text-[#6B7272]">{r.received_by_name || 'Staff'}</td>
-                        <td className="py-3 px-4 text-[#0A0A0A] font-medium">
-                          {r.voided_by_name || 'Owner'}
-                        </td>
-                        <td className="py-3 px-4 text-[#6B7272]">
+                        <td className="py-3 px-4 text-[#6B7272]">{r.received_by_name || '—'}</td>
+                        <td className="py-3 px-4 text-[#0A0A0A] font-medium">{r.voided_by_name || '—'}</td>
+                        <td className="py-3 px-4 text-[#6B7272] whitespace-nowrap">
                           {r.voided_at ? formatDubaiDateTime(r.voided_at) : '—'}
                         </td>
-                        <td className="py-3 px-4 text-red-700 font-medium max-w-xs">
-                          {r.void_reason || '—'}
-                        </td>
+                        <td className="py-3 px-4 text-[#0A0A0A] break-words">{r.void_reason || '—'}</td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-muted-foreground font-sans">
-                        No voided receipts found in selected period.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyReport
+                title="No cancelled receipts"
+                body="No receipts were cancelled in these dates. That’s good — nothing to review."
+              />
+            )}
           </Card>
         </div>
       )}
@@ -1104,6 +1147,45 @@ export function ReportsClient({
           </Card>
         </div>
       )}
+    </div>
+  )
+}
+
+function SummaryCard({
+  label,
+  value,
+  note,
+  emphasis = false,
+}: {
+  label: string
+  value: string
+  note?: string
+  emphasis?: boolean
+}) {
+  return (
+    <div
+      className={`p-4 rounded-2xl border shadow-xs min-w-0 ${
+        emphasis ? 'bg-[#E6F6F2] border-[#CCEDE5]' : 'bg-white border-[#E4E7E7]'
+      }`}
+    >
+      <span className="text-xs font-semibold text-[#6B7272]">{label}</span>
+      <div
+        className={`text-xl xl:text-2xl font-semibold mt-1 tabular-nums break-words leading-tight ${
+          emphasis ? 'text-[#00805F]' : 'text-[#0A0A0A]'
+        }`}
+      >
+        {value}
+      </div>
+      {note && <p className="text-xs text-[#6B7272] mt-1">{note}</p>}
+    </div>
+  )
+}
+
+function EmptyReport({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="py-10 px-6 text-center">
+      <p className="text-sm font-semibold text-[#0A0A0A]">{title}</p>
+      <p className="mt-1 text-sm text-[#6B7272] max-w-md mx-auto">{body}</p>
     </div>
   )
 }
