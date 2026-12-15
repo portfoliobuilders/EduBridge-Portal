@@ -60,6 +60,20 @@ interface StudentsListTableProps {
   onAddCandidate?: () => void
 }
 
+const FOCUS_RING =
+  'outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-1'
+const TH_CLASS = 'font-semibold text-xs text-[#0A0A0A] py-3 pr-4 whitespace-nowrap'
+const CHECKBOX_CLASS =
+  'w-4 h-4 rounded border-[#E4E7E7] accent-[#00A57E] cursor-pointer align-middle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00A57E]'
+const ICON_LINK_CLASS = cn(
+  'inline-flex items-center justify-center w-7 h-7 rounded-md text-[#6B7272] hover:text-[#00805F] hover:bg-[#E6F6F2] transition-colors shrink-0',
+  FOCUS_RING
+)
+const MOBILE_ICON_BTN_CLASS = cn(
+  'h-11 w-11 flex items-center justify-center rounded-xl border border-[#E4E7E7] text-[#6B7272] hover:text-[#00805F] hover:border-[#00A57E]',
+  FOCUS_RING
+)
+
 export function StudentsListTable({
   students,
   totalCount,
@@ -167,6 +181,47 @@ export function StudentsListTable({
     toast.success(`Exported ${selectedStudents.length} candidates to CSV`)
   }
 
+  const renderRowMenu = (id: string, code: string | null, name: string) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn('h-9 w-9 rounded-lg text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6]', FOCUS_RING)}
+            aria-label={`More actions for ${name}`}
+          />
+        }
+      >
+        <MoreVertical className="w-4 h-4" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="bg-white border-[#E4E7E7] rounded-xl shadow-lg w-52 p-1 text-sm">
+        <DropdownMenuItem onClick={() => router.push(`/candidates/${id}`)} className="cursor-pointer gap-2 py-2">
+          <ExternalLink className="w-4 h-4 text-[#6B7272]" aria-hidden="true" />
+          Open profile
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handleCopyCode(code)} className="cursor-pointer gap-2 py-2">
+          <Copy className="w-4 h-4 text-[#6B7272]" aria-hidden="true" />
+          Copy candidate code
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => router.push(`/receipts/new?studentId=${id}`)}
+          className="cursor-pointer gap-2 py-2"
+        >
+          <CreditCard className="w-4 h-4 text-[#6B7272]" aria-hidden="true" />
+          Record payment
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => router.push(`/candidates/${id}?tab=documents`)}
+          className="cursor-pointer gap-2 py-2"
+        >
+          <Upload className="w-4 h-4 text-[#6B7272]" aria-hidden="true" />
+          Request documents
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   // Row navigation handler
   const handleRowClick = (studentId: string, e?: React.MouseEvent) => {
     if (e) {
@@ -246,51 +301,36 @@ export function StudentsListTable({
     <div className="space-y-4">
       {/* --------------------------------------------------------------------- */}
       {/* DESKTOP TABLE VIEW (>=1024px)                                         */}
+      {/* Column budget: fixed widths on th (table-fixed). Candidate + Program  */}
+      {/* share the remaining space. Contact gets its own column only at 2xl;   */}
+      {/* below that it folds into the Candidate cell so nothing clips.         */}
       {/* --------------------------------------------------------------------- */}
       <div className="hidden lg:block rounded-[14px] bg-white border border-[#E4E7E7] overflow-hidden shadow-xs">
-        <div className="overflow-x-auto xl:overflow-x-visible">
-          <Table className="table-fixed w-full min-w-[940px] xl:min-w-full">
-            <colgroup>
-              <col style={{ width: '44px' }} />
-              <col style={{ width: '23%' }} />
-              <col style={{ width: '16%' }} />
-              <col style={{ width: '17%' }} />
-              <col style={{ width: '16%' }} />
-              <col style={{ width: '11%' }} />
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '84px' }} />
-            </colgroup>
-            <TableHeader className="bg-[#F5F6F6] sticky top-0 z-10 border-b border-[#E4E7E7]">
+        <div className="overflow-x-auto">
+          <Table className="table-fixed w-full min-w-[880px]">
+            <TableHeader className="bg-[#F5F6F6] border-b border-[#E4E7E7]">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[44px] px-3.5 py-3.5 text-center">
+                <TableHead className="w-12 pl-4 pr-2 py-3">
                   <input
                     type="checkbox"
                     checked={isAllSelected}
                     onChange={(e) => handleSelectAll(e.target.checked)}
-                    className="w-4 h-4 rounded border-[#E4E7E7] text-[#00A57E] focus:ring-[#00A57E] cursor-pointer align-middle"
+                    className={CHECKBOX_CLASS}
                     aria-label="Select all candidates on this page"
                   />
                 </TableHead>
-                <TableHead className="font-semibold text-xs text-[#0A0A0A] py-3.5 pl-2">
-                  Candidate
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-[#0A0A0A] py-3.5">
-                  Contact
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-[#0A0A0A] py-3.5">
-                  Program
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-[#0A0A0A] py-3.5">
-                  Payment
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-[#0A0A0A] py-3.5">
-                  Balance
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-[#0A0A0A] py-3.5 whitespace-nowrap">
-                  Last payment
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-[#0A0A0A] py-3.5 text-right pr-4 sticky right-0 z-20 bg-[#F5F6F6] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] xl:shadow-none">
-                  Actions
+                <TableHead className={cn(TH_CLASS, 'pl-2')}>Candidate</TableHead>
+                <TableHead className={cn(TH_CLASS, 'hidden 2xl:table-cell w-[200px]')}>Contact</TableHead>
+                <TableHead className={TH_CLASS}>Program</TableHead>
+                <TableHead className={cn(TH_CLASS, 'w-[184px]')}>Payment</TableHead>
+                <TableHead className={cn(TH_CLASS, 'w-[160px]')}>Balance</TableHead>
+                <TableHead
+                  className={cn(
+                    TH_CLASS,
+                    'w-[128px] text-right pr-4 sticky right-0 z-20 bg-[#F5F6F6] shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.08)] xl:shadow-none'
+                  )}
+                >
+                  <span className="sr-only">Row </span>Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -302,10 +342,42 @@ export function StudentsListTable({
                 const isSelected = selectedIds.includes(studentId)
                 const netFee = Number(c.total_net_fee || 0)
                 const paid = Number(c.total_paid || 0)
+                const balance = Number(c.total_balance || 0)
                 const pct = netFee > 0 ? Math.min(100, Math.round((paid / netFee) * 100)) : 0
                 const activeTotal = c.total_doc_types_count ?? 7
                 const docsRatio = `${c.verified_docs_count || 0}/${activeTotal}`
                 const cleanPhone = cleanPhoneForWhatsApp(c.whatsapp || c.mobile)
+                const phoneLabel = formatPhoneNumber(c.mobile)
+                const lastPaidTitle = c.last_payment_at
+                  ? `Last payment: ${formatDubaiDateTime(c.last_payment_at)}`
+                  : 'No payments yet'
+
+                const contactLinks = (
+                  <>
+                    {c.mobile && (
+                      <a
+                        href={`tel:${c.mobile}`}
+                        title={`Call ${phoneLabel}`}
+                        aria-label={`Call ${candidateName}`}
+                        className={ICON_LINK_CLASS}
+                      >
+                        <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {cleanPhone && (
+                      <a
+                        href={`https://wa.me/${cleanPhone}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Chat on WhatsApp"
+                        aria-label={`WhatsApp ${candidateName}`}
+                        className={ICON_LINK_CLASS}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </>
+                )
 
                 return (
                   <TableRow
@@ -325,15 +397,13 @@ export function StudentsListTable({
                       }
                     }}
                     className={cn(
-                      'h-16 cursor-pointer border-b border-[#E4E7E7]/70 transition-colors group',
-                      isSelected ? 'bg-[#E6F6F2]/30' : 'hover:bg-[#F5F6F6]/80'
+                      'cursor-pointer border-b border-[#E4E7E7]/70 last:border-b-0 transition-colors group outline-none',
+                      'focus-visible:bg-[#E6F6F2]/50 focus-visible:shadow-[inset_3px_0_0_#00A57E]',
+                      isSelected ? 'bg-[#E6F6F2]/40' : 'hover:bg-[#F5F6F6]/80'
                     )}
                   >
                     {/* 1. Checkbox */}
-                    <TableCell
-                      className="w-[44px] px-3.5 py-3 text-center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <TableCell className="pl-4 pr-2 py-3.5 align-middle" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -344,194 +414,142 @@ export function StudentsListTable({
                             prev.includes(studentId) ? prev.filter((item) => item !== studentId) : [...prev, studentId]
                           )
                         }}
-                        className="w-4 h-4 rounded border-[#E4E7E7] text-[#00A57E] focus:ring-[#00A57E] cursor-pointer align-middle"
+                        className={CHECKBOX_CLASS}
                         aria-label={`Select ${candidateName}`}
                       />
                     </TableCell>
 
-                    {/* 2. Candidate (truncated with tooltip) */}
-                    <TableCell className="py-3 pl-2 overflow-hidden">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                    {/* 2. Candidate (+ contact line below 2xl) */}
+                    <TableCell className="py-3.5 pl-2 pr-4 align-middle">
+                      <div className="flex items-center gap-3 min-w-0">
                         <CandidateAvatar name={candidateName} code={c.student_code} size="md" className="shrink-0" />
                         <div className="min-w-0 flex-1">
                           <div
-                            className="font-semibold text-sm text-[#0A0A0A] group-hover:text-[#00A57E] transition-colors truncate"
+                            className="font-semibold text-sm text-[#0A0A0A] group-hover:text-[#00805F] transition-colors truncate"
                             title={candidateName}
                           >
                             {candidateName}
                           </div>
-                          <div className="flex items-center gap-1.5 mt-0.5 truncate">
-                            <span className="font-mono text-xs text-[#6B7272] shrink-0">
-                              {c.student_code}
-                            </span>
+                          <div className="flex items-center gap-1.5 mt-1 min-w-0">
+                            <span className="font-mono text-xs text-[#6B7272] shrink-0">{c.student_code}</span>
                             <span
-                              className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F5F6F6] text-[#6B7272] border border-[#E4E7E7] shrink-0"
+                              className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#F5F6F6] text-[#6B7272] border border-[#E4E7E7] shrink-0 tabular-nums"
                               title={`Verified documents: ${c.verified_docs_count || 0} of ${activeTotal} active types`}
                             >
                               Docs {docsRatio}
                             </span>
                             {c.enrollment_count && c.enrollment_count > 1 ? (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#E6F6F2] text-[#00805F] border border-[#CCEDE5] shrink-0 truncate">
+                              <span
+                                className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#E6F6F2] text-[#00805F] border border-[#CCEDE5] min-w-0 truncate"
+                                title={`${c.enrollment_count} programs`}
+                              >
                                 {c.enrollment_count} programs
                               </span>
                             ) : null}
+                          </div>
+                          {/* Contact fallback for <1536px */}
+                          <div className="2xl:hidden flex items-center gap-0.5 mt-1 min-w-0" onClick={(e) => e.stopPropagation()}>
+                            <span className="text-xs text-[#6B7272] tabular-nums truncate mr-0.5" title={c.email || phoneLabel}>
+                              {phoneLabel}
+                            </span>
+                            {contactLinks}
                           </div>
                         </div>
                       </div>
                     </TableCell>
 
-                    {/* 3. Contact */}
-                    <TableCell className="py-3 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                    {/* 3. Contact (2xl only) */}
+                    <TableCell className="hidden 2xl:table-cell py-3.5 pr-4 align-middle" onClick={(e) => e.stopPropagation()}>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1 text-xs text-[#0A0A0A] font-medium truncate">
-                          <span className="truncate">{formatPhoneNumber(c.mobile)}</span>
-                          <a
-                            href={`tel:${c.mobile}`}
-                            title="Call candidate"
-                            className="p-1 rounded-md text-[#6B7272] hover:text-[#00A57E] hover:bg-[#E6F6F2] transition-colors shrink-0"
-                          >
-                            <Phone className="w-3.5 h-3.5" />
-                          </a>
-                          {cleanPhone && (
-                            <a
-                              href={`https://wa.me/${cleanPhone}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title="Chat on WhatsApp"
-                              className="p-1 rounded-md text-[#6B7272] hover:text-[#00A57E] hover:bg-[#E6F6F2] transition-colors shrink-0"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                            </a>
-                          )}
+                        <div className="flex items-center gap-0.5 min-w-0">
+                          <span className="text-xs text-[#0A0A0A] font-medium tabular-nums truncate mr-0.5" title={phoneLabel}>
+                            {phoneLabel}
+                          </span>
+                          {contactLinks}
                         </div>
                         {c.email && (
-                          <div className="text-[11px] text-[#6B7272] truncate max-w-full mt-0.5" title={c.email}>
+                          <div className="text-xs text-[#6B7272] truncate mt-0.5" title={c.email}>
                             {c.email}
                           </div>
                         )}
                       </div>
                     </TableCell>
 
-                    {/* 4. Program (truncated with tooltip) */}
-                    <TableCell className="py-3 overflow-hidden">
+                    {/* 4. Program (truncated with title) */}
+                    <TableCell className="py-3.5 pr-4 align-middle">
                       <div className="min-w-0">
                         <div
-                          className="font-medium text-xs text-[#0A0A0A] truncate"
+                          className="font-medium text-sm text-[#0A0A0A] truncate"
                           title={c.university_names || 'No university'}
                         >
                           {c.university_names || '—'}
                         </div>
-                        <div
-                          className="text-[11px] text-[#6B7272] truncate mt-0.5"
-                          title={c.course_names || 'No course'}
-                        >
+                        <div className="text-xs text-[#6B7272] truncate mt-0.5" title={c.course_names || 'No course'}>
                           {c.course_names || '—'}
                         </div>
                       </div>
                     </TableCell>
 
-                    {/* 5. Payment */}
-                    <TableCell className="py-3 overflow-hidden">
-                      <div className="space-y-1.5 min-w-0">
-                        <div className="w-full h-1.5 rounded-full bg-[#E4E7E7] overflow-hidden">
-                          <div
-                            className="h-full bg-[#00A57E] transition-all rounded-full"
-                            style={{ width: `${pct}%` }}
-                          />
+                    {/* 5. Payment: paid / fee / last payment, never truncated */}
+                    <TableCell className="py-3.5 pr-4 align-middle">
+                      <div className="space-y-1 tabular-nums whitespace-nowrap">
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#0A0A0A]">{formatAED(paid)}</span>
+                          <span className="text-[11px] font-medium text-[#6B7272]">{pct}%</span>
                         </div>
-                        <div className="text-[11px] font-medium text-[#0A0A0A] tabular-nums truncate">
-                          {formatAED(paid)} of {formatAED(netFee)}
+                        <div
+                          className="w-full h-1.5 rounded-full bg-[#E4E7E7] overflow-hidden"
+                          role="progressbar"
+                          aria-valuenow={pct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={`${pct}% of fee paid`}
+                        >
+                          <div className="h-full bg-[#00A57E] rounded-full" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="text-[11px] text-[#6B7272]">of {formatAED(netFee)}</div>
+                        <div className="text-[11px] text-[#6B7272]" title={lastPaidTitle}>
+                          {c.last_payment_at ? `Last paid ${formatRelativeTime(c.last_payment_at)}` : 'No payments yet'}
                         </div>
                       </div>
                     </TableCell>
 
-                    {/* 6. Balance */}
-                    <TableCell className="py-3 overflow-hidden">
-                      <BalancePill status={c.candidate_status} balance={c.total_balance} />
-                    </TableCell>
-
-                    {/* 7. Last payment */}
-                    <TableCell className="py-3 overflow-hidden">
-                      <div
-                        className="text-xs text-[#6B7272] tabular-nums whitespace-nowrap truncate"
-                        title={formatDubaiDateTime(c.last_payment_at)}
-                      >
-                        {formatRelativeTime(c.last_payment_at)}
+                    {/* 6. Balance: amount + status pill on separate lines */}
+                    <TableCell className="py-3.5 pr-4 align-middle">
+                      <div className="flex flex-col items-start gap-1.5">
+                        {balance > 0 && (
+                          <span className="text-sm font-semibold text-[#0A0A0A] tabular-nums whitespace-nowrap">
+                            {formatAED(balance)}
+                          </span>
+                        )}
+                        <BalancePill status={c.candidate_status} balance={c.total_balance} showAmount={false} />
                       </div>
                     </TableCell>
 
-                    {/* 8. Actions (sticky right on smaller widths) */}
+                    {/* 7. Actions (sticky right when the table scrolls) */}
                     <TableCell
                       className={cn(
-                        'py-3 text-right pr-4 sticky right-0 z-10 transition-colors shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] xl:shadow-none',
-                        isSelected ? 'bg-[#E6F6F2]' : 'bg-white group-hover:bg-[#F5F6F6]'
+                        'py-3.5 pl-2 pr-4 align-middle sticky right-0 z-10 transition-colors shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.08)] xl:shadow-none',
+                        isSelected ? 'bg-[#EDF8F5]' : 'bg-white group-hover:bg-[#F8F9F9]'
                       )}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="flex items-center justify-end gap-1">
-                        {/* Quick Record Payment */}
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="sm"
+                          variant="outline"
                           onClick={() => router.push(`/receipts/new?studentId=${c.id}`)}
-                          className="h-8 px-2 rounded-lg text-xs font-semibold text-[#00A57E] hover:bg-[#E6F6F2] hover:text-[#00805F]"
+                          className={cn(
+                            'h-9 px-3 rounded-lg border-[#CCEDE5] bg-white text-xs font-semibold text-[#00805F] gap-1.5',
+                            'hover:bg-[#E6F6F2] hover:text-[#00805F] hover:border-[#00A57E]',
+                            FOCUS_RING
+                          )}
+                          aria-label={`Record payment for ${candidateName}`}
                         >
-                          <CreditCard className="w-3.5 h-3.5 mr-1" />
+                          <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
                           Pay
                         </Button>
-
-                        {/* More menu */}
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 rounded-lg text-[#6B7272] hover:text-[#0A0A0A]"
-                                aria-label="Candidate actions menu"
-                              />
-                            }
-                          >
-                            <MoreVertical className="w-4 h-4" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent
-                            align="end"
-                            className="bg-white border-[#E4E7E7] rounded-xl shadow-lg w-48 p-1 text-xs"
-                          >
-                            <DropdownMenuItem
-                              onClick={() => router.push(`/candidates/${c.id}`)}
-                              className="cursor-pointer gap-2 py-2"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5 text-[#6B7272]" />
-                              Open profile
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() => handleCopyCode(c.student_code)}
-                              className="cursor-pointer gap-2 py-2"
-                            >
-                              <Copy className="w-3.5 h-3.5 text-[#6B7272]" />
-                              Copy candidate code
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() => router.push(`/receipts/new?studentId=${c.id}`)}
-                              className="cursor-pointer gap-2 py-2"
-                            >
-                              <CreditCard className="w-3.5 h-3.5 text-[#6B7272]" />
-                              Record payment
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() => router.push(`/candidates/${c.id}?tab=documents`)}
-                              className="cursor-pointer gap-2 py-2"
-                            >
-                              <Upload className="w-3.5 h-3.5 text-[#6B7272]" />
-                              Request documents
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {renderRowMenu(c.id, c.student_code, candidateName)}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -545,7 +563,7 @@ export function StudentsListTable({
       {/* --------------------------------------------------------------------- */}
       {/* MOBILE / TABLET CARD VIEW (<1024px)                                   */}
       {/* --------------------------------------------------------------------- */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-3">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-3" aria-label="Candidates">
         {students.map((c) => {
           if (!c.id) return null
           const studentId = c.id
@@ -553,110 +571,149 @@ export function StudentsListTable({
           const isSelected = selectedIds.includes(studentId)
           const netFee = Number(c.total_net_fee || 0)
           const paid = Number(c.total_paid || 0)
+          const balance = Number(c.total_balance || 0)
           const pct = netFee > 0 ? Math.min(100, Math.round((paid / netFee) * 100)) : 0
           const cleanPhone = cleanPhoneForWhatsApp(c.whatsapp || c.mobile)
 
           return (
-            <div
+            <li
               key={studentId}
               tabIndex={0}
               role="link"
+              aria-label={`View ${candidateName}`}
               onClick={(e) => handleRowClick(studentId, e)}
+              onKeyDown={(e) => {
+                const target = e.target as HTMLElement
+                if (target?.closest('input') || target?.closest('button') || target?.closest('a')) return
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  handleRowClick(studentId)
+                }
+              }}
               className={cn(
-                'rounded-[14px] bg-white border p-4 space-y-3 transition-all cursor-pointer shadow-xs active:bg-[#F5F6F6]/60',
+                'rounded-[14px] bg-white border p-4 flex flex-col gap-3 transition-colors cursor-pointer shadow-xs active:bg-[#F5F6F6]/60 outline-none',
+                'focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-2',
                 isSelected ? 'border-[#00A57E] ring-1 ring-[#00A57E]' : 'border-[#E4E7E7]'
               )}
             >
               {/* Header: avatar, name, code, status pill */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <CandidateAvatar name={candidateName} code={c.student_code} size="md" />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <CandidateAvatar name={candidateName} code={c.student_code} size="md" className="shrink-0" />
                   <div className="min-w-0">
-                    <span className="font-semibold text-sm text-[#0A0A0A] block truncate">
+                    <span className="font-semibold text-[15px] leading-tight text-[#0A0A0A] block truncate" title={candidateName}>
                       {candidateName}
                     </span>
-                    <span className="font-mono text-xs text-[#6B7272] block">
-                      {c.student_code}
-                    </span>
+                    <span className="font-mono text-xs text-[#6B7272] block mt-0.5">{c.student_code}</span>
                   </div>
                 </div>
-
-                <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                  <BalancePill status={c.candidate_status} balance={c.total_balance} />
-                </div>
+                <BalancePill status={c.candidate_status} balance={c.total_balance} showAmount={false} className="shrink-0" />
               </div>
 
-              {/* Program & Fee line */}
-              <div className="text-xs text-[#6B7272] bg-[#F5F6F6] p-2.5 rounded-xl space-y-1">
-                <div className="font-semibold text-[#0A0A0A] truncate">
+              {/* Program */}
+              <div className="text-xs bg-[#F5F6F6] px-3 py-2.5 rounded-xl space-y-0.5 min-w-0">
+                <div className="font-semibold text-sm text-[#0A0A0A] truncate" title={c.university_names || undefined}>
                   {c.university_names || 'No program assigned'}
                 </div>
                 {c.course_names && (
-                  <div className="text-[11px] text-[#6B7272] truncate">
+                  <div className="text-xs text-[#6B7272] truncate" title={c.course_names}>
                     {c.course_names}
                   </div>
                 )}
               </div>
 
-              {/* Payment Progress Bar */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] tabular-nums font-medium text-[#0A0A0A]">
-                  <span>Paid: {formatAED(paid)}</span>
-                  <span className="text-[#6B7272]">Net: {formatAED(netFee)}</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-[#E4E7E7] overflow-hidden">
-                  <div
-                    className="h-full bg-[#00A57E] rounded-full"
-                    style={{ width: `${pct}%` }}
-                  />
+              {/* Money summary: three labelled figures, full width, no truncation */}
+              <div className="space-y-2">
+                <dl className="grid grid-cols-3 gap-2 tabular-nums">
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-[#6B7272]">Paid</dt>
+                    <dd className="text-xs font-semibold text-[#0A0A0A] break-words">{formatAED(paid)}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-[#6B7272]">Net fee</dt>
+                    <dd className="text-xs font-medium text-[#0A0A0A] break-words">{formatAED(netFee)}</dd>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <dt className="text-[11px] text-[#6B7272]">Balance</dt>
+                    <dd
+                      className={cn(
+                        'text-xs font-semibold break-words',
+                        balance > 0 ? 'text-[#B7791F]' : 'text-[#00805F]'
+                      )}
+                    >
+                      {formatAED(balance)}
+                    </dd>
+                  </div>
+                </dl>
+                <div
+                  className="w-full h-1.5 rounded-full bg-[#E4E7E7] overflow-hidden"
+                  role="progressbar"
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`${pct}% of fee paid`}
+                >
+                  <div className="h-full bg-[#00A57E] rounded-full" style={{ width: `${pct}%` }} />
                 </div>
               </div>
 
-              {/* Footer row: last payment, quick buttons */}
+              {/* Footer: last payment + 44px actions */}
               <div
-                className="flex items-center justify-between pt-1 border-t border-[#E4E7E7]/60"
+                className="flex items-center justify-between gap-2 pt-3 border-t border-[#E4E7E7]/70"
                 onClick={(e) => e.stopPropagation()}
               >
                 <span
-                  className="text-[11px] text-[#6B7272] truncate"
-                  title={formatDubaiDateTime(c.last_payment_at)}
+                  className="text-xs text-[#6B7272] min-w-0 truncate"
+                  title={c.last_payment_at ? formatDubaiDateTime(c.last_payment_at) : undefined}
                 >
-                  Last paid: {formatRelativeTime(c.last_payment_at)}
+                  {c.last_payment_at ? `Last paid ${formatRelativeTime(c.last_payment_at)}` : 'No payments yet'}
                 </span>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2 shrink-0">
+                  {c.mobile && (
+                    <a
+                      href={`tel:${c.mobile}`}
+                      aria-label={`Call ${candidateName}`}
+                      className={MOBILE_ICON_BTN_CLASS}
+                    >
+                      <Phone className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                  )}
                   {cleanPhone && (
                     <a
                       href={`https://wa.me/${cleanPhone}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-8 w-8 flex items-center justify-center rounded-lg border border-[#E4E7E7] text-[#6B7272] hover:text-[#00A57E]"
+                      aria-label={`WhatsApp ${candidateName}`}
+                      className={MOBILE_ICON_BTN_CLASS}
                     >
-                      <MessageCircle className="w-4 h-4" />
+                      <MessageCircle className="w-4 h-4" aria-hidden="true" />
                     </a>
                   )}
-
                   <Button
                     type="button"
-                    size="sm"
                     onClick={() => router.push(`/receipts/new?studentId=${studentId}`)}
-                    className="h-8 px-2.5 rounded-lg bg-[#00A57E] hover:bg-[#00805F] text-white text-xs font-semibold shadow-xs"
+                    className={cn(
+                      'h-11 px-4 rounded-xl bg-[#00A57E] hover:bg-[#00805F] text-white text-sm font-semibold gap-1.5',
+                      FOCUS_RING
+                    )}
+                    aria-label={`Record payment for ${candidateName}`}
                   >
-                    <CreditCard className="w-3.5 h-3.5 mr-1" />
+                    <CreditCard className="w-4 h-4" aria-hidden="true" />
                     Pay
                   </Button>
                 </div>
               </div>
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
 
       {/* --------------------------------------------------------------------- */}
       {/* BULK SELECTION ACTION BAR (Floating at bottom when rows are selected) */}
       {/* --------------------------------------------------------------------- */}
       {selectedIds.length > 0 && (
-        <div className="fixed bottom-16 lg:bottom-6 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-40 bg-[#0A0A0A] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-4 max-w-lg w-full border border-white/10 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-16 lg:bottom-6 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-40 bg-[#0A0A0A] text-white px-4 py-3 rounded-2xl shadow-xl flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:max-w-xl sm:w-max border border-white/10 animate-in fade-in slide-in-from-bottom-4 duration-200">
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-[#00A57E] text-white text-xs font-bold flex items-center justify-center">
               {selectedIds.length}
@@ -666,13 +723,13 @@ export function StudentsListTable({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
               variant="outline"
               onClick={handleExportSelectedCsv}
-              className="bg-white/10 hover:bg-white/20 border-white/20 text-white rounded-xl text-xs h-8 px-3"
+              className="bg-white/10 hover:bg-white/20 border-white/20 text-white rounded-xl text-xs h-10 px-3"
             >
               <Download className="w-3.5 h-3.5 mr-1" />
               Export CSV
@@ -682,7 +739,7 @@ export function StudentsListTable({
               type="button"
               size="sm"
               onClick={() => setWhatsAppModalOpen(true)}
-              className="bg-[#00A57E] hover:bg-[#00805F] text-white rounded-xl text-xs font-semibold h-8 px-3"
+              className="bg-[#00A57E] hover:bg-[#00805F] text-white rounded-xl text-xs font-semibold h-10 px-3"
             >
               <MessageCircle className="w-3.5 h-3.5 mr-1" />
               Send WhatsApp reminders
@@ -691,7 +748,7 @@ export function StudentsListTable({
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="text-xs text-white/60 hover:text-white px-2 py-1"
+              className="text-xs text-white/70 hover:text-white px-2 h-10 rounded-lg focus-visible:outline-2 focus-visible:outline-white"
             >
               Clear selection
             </button>
@@ -702,7 +759,7 @@ export function StudentsListTable({
       {/* --------------------------------------------------------------------- */}
       {/* PAGINATION BAR                                                        */}
       {/* --------------------------------------------------------------------- */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs text-[#6B7272]">
+      <nav aria-label="Pagination" className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-xs text-[#6B7272]">
         <div className="flex items-center gap-3">
           <span>
             Showing <strong className="font-semibold text-[#0A0A0A] tabular-nums">{startItem}–{endItem}</strong> of{' '}
@@ -715,7 +772,7 @@ export function StudentsListTable({
               value={pageSize.toString()}
               onValueChange={handlePageSizeChange}
             >
-              <SelectTrigger className="h-8 w-16 rounded-lg border-[#E4E7E7] bg-white text-xs">
+              <SelectTrigger className="h-11 sm:h-9 w-20 rounded-lg border-[#E4E7E7] bg-white text-xs" aria-label="Rows per page">
                 <SelectValue placeholder={pageSize.toString()} />
               </SelectTrigger>
               <SelectContent className="bg-white border-[#E4E7E7] rounded-xl shadow-lg">
@@ -734,7 +791,7 @@ export function StudentsListTable({
             size="sm"
             disabled={currentPage <= 1}
             onClick={() => handlePageChange(currentPage - 1)}
-            className="h-8 px-2.5 rounded-lg border-[#E4E7E7] bg-white text-xs font-semibold disabled:opacity-50"
+            className="h-11 sm:h-9 px-3 rounded-lg border-[#E4E7E7] bg-white text-xs font-semibold disabled:opacity-50"
           >
             <ChevronLeft className="w-3.5 h-3.5 mr-0.5" />
             Prev
@@ -750,13 +807,13 @@ export function StudentsListTable({
             size="sm"
             disabled={currentPage >= totalPages}
             onClick={() => handlePageChange(currentPage + 1)}
-            className="h-8 px-2.5 rounded-lg border-[#E4E7E7] bg-white text-xs font-semibold disabled:opacity-50"
+            className="h-11 sm:h-9 px-3 rounded-lg border-[#E4E7E7] bg-white text-xs font-semibold disabled:opacity-50"
           >
             Next
             <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
           </Button>
         </div>
-      </div>
+      </nav>
 
       {/* WhatsApp Reminder Review Dialog */}
       <WhatsAppReminderDialog
