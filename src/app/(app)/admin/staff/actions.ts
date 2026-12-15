@@ -1,5 +1,6 @@
 'use server'
 
+import { getAppUrl } from '@/lib/app-url'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -104,7 +105,7 @@ export async function inviteStaffAction(formData: FormData): Promise<ActionResul
     }
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const appUrl = getAppUrl()
   const redirectTo = `${appUrl}/auth/callback?next=/reset-password`
 
   // Invite user by email using supabase.auth.admin
