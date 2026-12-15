@@ -60,6 +60,17 @@ interface StudentsListTableProps {
   onAddCandidate?: () => void
 }
 
+/**
+ * Quote a CSV cell and neutralise spreadsheet formulas (CSV injection): a leading
+ * = @ tab/CR, or + / - not followed by a digit, gets a ' prefix. "+971 50…" phone
+ * numbers and negative amounts are left untouched.
+ */
+const csvCell = (val: string | null | undefined): string => {
+  let str = val ?? ''
+  if (/^[=@\t\r]/.test(str) || /^[+-](?![\d\s])/.test(str)) str = `'${str}`
+  return `"${str.replace(/"/g, '""')}"`
+}
+
 const FOCUS_RING =
   'outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-1'
 const TH_CLASS = 'font-semibold text-xs text-[#0A0A0A] py-3 pr-4 whitespace-nowrap'
@@ -151,33 +162,32 @@ export function StudentsListTable({
     ]
 
     const rows = selectedStudents.map((s) => [
-      `"${s.student_code || ''}"`,
-      `"${s.full_name || ''}"`,
-      `"${s.mobile || ''}"`,
-      `"${s.whatsapp || ''}"`,
-      `"${s.email || ''}"`,
-      `"${s.candidate_status || ''}"`,
+      csvCell(s.student_code),
+      csvCell(s.full_name),
+      csvCell(s.mobile),
+      csvCell(s.whatsapp),
+      csvCell(s.email),
+      csvCell(s.candidate_status),
       s.total_net_fee ?? 0,
       s.total_paid ?? 0,
       s.total_balance ?? 0,
-      `"${(s.university_names || '').replace(/"/g, '""')}"`,
-      `"${(s.course_names || '').replace(/"/g, '""')}"`,
+      csvCell(s.university_names),
+      csvCell(s.course_names),
     ])
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n')
 
-    const encodedUri = encodeURI(csvContent)
+    // Blob instead of an encodeURI'd data: URI — encodeURI leaves '#' raw, which the
+    // browser treats as a fragment and silently truncates the file (e.g. "Flat #4").
+    // BOM so Excel opens UTF-8 (Arabic names) correctly.
+    const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute(
-      'download',
-      `EduBridge_Candidates_Selection_${new Date().toISOString().slice(0, 10)}.csv`
-    )
+    link.href = url
+    link.download = `EduBridge_Candidates_Selection_${new Date().toISOString().slice(0, 10)}.csv`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
     toast.success(`Exported ${selectedStudents.length} candidates to CSV`)
   }
 
