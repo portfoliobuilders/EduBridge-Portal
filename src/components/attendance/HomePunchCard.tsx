@@ -20,9 +20,11 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogBody,
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 import { punchAction, getTodayAttendanceStatusAction } from '@/app/(app)/attendance/actions'
 import { formatWorkedHours } from '@/lib/attendance/utils'
 
@@ -443,47 +445,66 @@ export function HomePunchCard({ initialData, compact = false }: HomePunchCardPro
       {/* 2. Field Punch Note Modal */}
       <Dialog open={fieldPunchModalOpen} onOpenChange={setFieldPunchModalOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader>
-            <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mb-2">
-              <AlertTriangle className="w-5 h-5" />
+          <DialogHeader className="pr-14">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#B7791F]/10 text-[#B7791F] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <DialogTitle className="text-base font-semibold text-[#0A0A0A] leading-snug">
+                Field punch — outside office geofence
+              </DialogTitle>
             </div>
-            <DialogTitle className="text-base font-bold text-[#0A0A0A]">
-              Field Punch (Outside Geofence)
-            </DialogTitle>
-            <DialogDescription className="text-xs text-[#6B7272] leading-relaxed pt-1">
-              You are currently outside the assigned office geofence. Since field punches are enabled for your role, you may submit this punch for administrative review by providing a mandatory note explaining your client meeting or field location.
+            <DialogDescription className="text-sm text-[#6B7272] leading-relaxed pt-2">
+              You&apos;re outside the office geofence. Add a short note about your client meeting or field
+              location — your punch will be sent to an admin for approval.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2 py-2">
-            <Label htmlFor="field-note" className="text-xs font-semibold text-[#0A0A0A]">
-              Meeting / Client Location Note (min 5 characters)
-            </Label>
+          <DialogBody className="space-y-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <Label htmlFor="field-note" className="text-sm font-medium text-[#0A0A0A]">
+                Meeting / location note
+              </Label>
+              <span
+                id="field-note-hint"
+                className={cn(
+                  'text-xs tabular-nums shrink-0',
+                  fieldNote.trim().length >= 5 ? 'text-[#00805F]' : 'text-[#6B7272]'
+                )}
+              >
+                {fieldNote.trim().length < 5
+                  ? `Min 5 characters (${fieldNote.trim().length}/5)`
+                  : 'Looks good'}
+              </span>
+            </div>
             <Textarea
               id="field-note"
               value={fieldNote}
               onChange={(e) => setFieldNote(e.target.value)}
-              placeholder="e.g. Client consultation at Dubai Internet City, building 3"
-              rows={3}
-              className="text-xs rounded-xl"
+              placeholder="e.g. Client consultation at Dubai Internet City, Building 3"
+              rows={4}
+              maxLength={500}
+              aria-describedby="field-note-hint"
+              className="text-base sm:text-sm rounded-xl resize-none min-h-[104px]"
             />
-          </div>
+          </DialogBody>
 
-          <DialogFooter className="pt-2">
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => setFieldPunchModalOpen(false)}
-              className="text-xs"
+              className="h-11 sm:h-10 rounded-xl border-[#E4E7E7] text-sm font-medium w-full sm:w-auto"
             >
               Cancel
             </Button>
             <Button
               type="button"
               onClick={handleConfirmFieldPunch}
-              className="text-xs bg-[#00A57E] hover:bg-[#00805F] text-white gap-1.5"
+              disabled={fieldNote.trim().length < 5}
+              className="h-11 sm:h-10 rounded-xl text-sm font-semibold bg-[#00A57E] hover:bg-[#00805F] text-white gap-1.5 w-full sm:w-auto disabled:opacity-50"
             >
-              <Send className="w-3.5 h-3.5" /> Submit for Approval
+              <Send className="w-4 h-4" aria-hidden="true" /> Submit for approval
             </Button>
           </DialogFooter>
         </DialogContent>
