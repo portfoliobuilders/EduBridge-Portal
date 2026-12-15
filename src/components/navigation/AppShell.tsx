@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/dialog'
 import { GlobalSearchDialog } from '@/components/GlobalSearchDialog'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { SalesFeedToasts } from '@/components/sales-feed/SalesFeed'
 import { HomePunchCard } from '@/components/attendance/HomePunchCard'
 import { CelebrantTopStrip } from '@/components/celebrations/CelebrantTopStrip'
 import { CelebrationBanner } from '@/components/celebrations/CelebrationBanner'
@@ -319,6 +320,9 @@ export function AppShell({
         <CelebrationBanner celebrations={enrichedCelebrations} />
 
         {/* Page Children (mobile padded for bottom nav + FAB) */}
+        {/* Live team sales pop-ups ("kill feed"), on every page */}
+        <SalesFeedToasts userId={profile.id} />
+
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8">
           {children}
         </main>
