@@ -4,7 +4,7 @@ import { requireAdminOrAbove } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/PageHeader'
 import { AdminNav } from '@/components/admin/AdminNav'
-import { payrollDb, type PayrollLine, type PayrollRun } from '@/lib/payroll/types'
+import type { PayrollLine, PayrollRun } from '@/lib/payroll/types'
 import { currentDubaiMonth, monthSchema, monthToDate } from '@/lib/payroll/schemas'
 import { PayrollClient, type PayrollTotals } from './PayrollClient'
 
@@ -23,7 +23,7 @@ export default async function PayrollPage({
   const month = monthSchema.safeParse(monthParam).success ? monthParam! : currentDubaiMonth()
 
   const supabase = await createClient()
-  const db = payrollDb(supabase)
+  const db = supabase
 
   const [{ data: run }, { data: settings }] = await Promise.all([
     db.from('payroll_runs').select('*').eq('period_month', monthToDate(month)).maybeSingle(),
@@ -43,7 +43,7 @@ export default async function PayrollPage({
         .eq('is_excluded', false),
       db.rpc('payroll_run_totals', { p_run_id: (run as PayrollRun).id }),
     ])
-    lines = (lineRows ?? []) as PayrollLine[]
+    lines = (lineRows ?? []) as unknown as PayrollLine[]
     totals = ((totalRows ?? []) as PayrollTotals[])[0] ?? null
 
     if (lines.length > 0) {

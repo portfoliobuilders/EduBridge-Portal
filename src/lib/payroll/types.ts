@@ -1,10 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
-
 /**
- * Row shapes for the payroll tables added in migration 0071_payroll.sql.
- * TODO: drop these and `payrollDb` once `supabase gen types` has been re-run
- * after the migration is pushed (src/types/database.ts does not know them yet).
- * Money columns are numeric(12,2); PostgREST returns them as JSON numbers and
+ * Row shapes for the payroll tables (migration 0071_payroll.sql). The generated
+ * types in src/types/database.ts type the jsonb columns as `Json`; these narrow
+ * them for the UI. Money columns are numeric(12,2); PostgREST returns them as JSON numbers and
  * they are only ever formatted for display here — never used for arithmetic.
  */
 export type CommissionBasis = 'collections' | 'admissions'
@@ -95,10 +92,4 @@ export interface PayrollLine {
   override_unresolved: boolean
   override_reason: string | null
   computed_at: string
-}
-
-/** Untyped view of the client for the payroll tables/RPCs (see TODO above). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function payrollDb(client: SupabaseClient<any, any, any>): SupabaseClient {
-  return client as unknown as SupabaseClient
 }

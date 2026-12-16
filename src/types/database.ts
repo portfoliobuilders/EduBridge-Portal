@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -29,6 +29,7 @@ export type Database = {
           user_id: string
           worked_minutes: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -97,6 +98,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accuracy_m?: number | null
           at?: string
@@ -193,6 +195,7 @@ export type Database = {
           table_name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor?: string | null
@@ -243,6 +246,7 @@ export type Database = {
           verified_at: string | null
           verified_by: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -327,6 +331,7 @@ export type Database = {
           to_user: string
           transferred_by: string
         }
+        ComputedFields: never
         Insert: {
           at?: string
           enrollment_id?: string | null
@@ -430,6 +435,7 @@ export type Database = {
           message: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           celebrant_id: string
           created_at?: string
@@ -502,6 +508,7 @@ export type Database = {
           monthly_top_performer_notification: boolean
           name: string
           no_vat_reason: string
+          payroll_lates_per_half_day: number
           phone: string
           receipt_prefix: string
           show_aed_to_staff: boolean
@@ -519,6 +526,7 @@ export type Database = {
           whatsapp_receipt_template: string
           whatsapp_statement_template: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           admins_can_void?: boolean
@@ -541,6 +549,7 @@ export type Database = {
           monthly_top_performer_notification?: boolean
           name: string
           no_vat_reason?: string
+          payroll_lates_per_half_day?: number
           phone: string
           receipt_prefix?: string
           show_aed_to_staff?: boolean
@@ -580,6 +589,7 @@ export type Database = {
           monthly_top_performer_notification?: boolean
           name?: string
           no_vat_reason?: string
+          payroll_lates_per_half_day?: number
           phone?: string
           receipt_prefix?: string
           show_aed_to_staff?: boolean
@@ -610,6 +620,7 @@ export type Database = {
           name: string
           university_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_fee?: number | null
@@ -645,21 +656,22 @@ export type Database = {
           cleaned_at: string | null
           created_at: string
           id: string
-          manifest: Json
+          manifest: NonNullable<Json>
           run_label: string
         }
+        ComputedFields: never
         Insert: {
           cleaned_at?: string | null
           created_at?: string
           id?: string
-          manifest?: Json
+          manifest?: NonNullable<Json>
           run_label: string
         }
         Update: {
           cleaned_at?: string | null
           created_at?: string
           id?: string
-          manifest?: Json
+          manifest?: NonNullable<Json>
           run_label?: string
         }
         Relationships: []
@@ -674,6 +686,7 @@ export type Database = {
           ip: string | null
           metadata: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor: string
@@ -714,6 +727,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -751,6 +765,7 @@ export type Database = {
           token: string
           upload_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -801,6 +816,7 @@ export type Database = {
           sent_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           email_type: string
           id?: string
@@ -858,6 +874,7 @@ export type Database = {
           vat_treatment: string
           vat_type: string
         }
+        ComputedFields: never
         Insert: {
           admission_staff_id: string
           course_id: string
@@ -980,6 +997,7 @@ export type Database = {
           name: string
           office_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1016,6 +1034,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1047,6 +1066,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action_reason?: string | null
           approver_id?: string | null
@@ -1119,6 +1139,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -1174,6 +1195,7 @@ export type Database = {
           require_network_match: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           allowed_public_ips?: string[]
@@ -1236,6 +1258,7 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after_snapshot: number
@@ -1361,6 +1384,225 @@ export type Database = {
           },
         ]
       }
+      payroll_lines: {
+        Row: {
+          absent_days: number
+          adjustments: NonNullable<Json>
+          adjustments_total: number
+          admissions_count: number
+          attendance_deduction: number
+          base_salary: number
+          collections_net: number
+          commission: number
+          commission_breakdown: NonNullable<Json>
+          computed_at: string
+          computed_by: string | null
+          created_at: string
+          deduction_days: number
+          half_days: number
+          id: string
+          is_excluded: boolean
+          late_days: number
+          late_deduction_days: number
+          net_pay: number
+          not_employed_days: number
+          override_at: string | null
+          override_by: string | null
+          override_reason: string | null
+          override_unresolved: boolean
+          rules_snapshot: NonNullable<Json>
+          run_id: string
+          unpaid_leave_days: number
+          unresolved_dates: string[]
+          unresolved_days: number
+          updated_at: string
+          user_id: string
+          working_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          absent_days?: number
+          adjustments?: NonNullable<Json>
+          adjustments_total?: number
+          admissions_count?: number
+          attendance_deduction?: number
+          base_salary?: number
+          collections_net?: number
+          commission?: number
+          commission_breakdown?: NonNullable<Json>
+          computed_at?: string
+          computed_by?: string | null
+          created_at?: string
+          deduction_days?: number
+          half_days?: number
+          id?: string
+          is_excluded?: boolean
+          late_days?: number
+          late_deduction_days?: number
+          net_pay?: number
+          not_employed_days?: number
+          override_at?: string | null
+          override_by?: string | null
+          override_reason?: string | null
+          override_unresolved?: boolean
+          rules_snapshot?: NonNullable<Json>
+          run_id: string
+          unpaid_leave_days?: number
+          unresolved_dates?: string[]
+          unresolved_days?: number
+          updated_at?: string
+          user_id: string
+          working_days?: number
+        }
+        Update: {
+          absent_days?: number
+          adjustments?: NonNullable<Json>
+          adjustments_total?: number
+          admissions_count?: number
+          attendance_deduction?: number
+          base_salary?: number
+          collections_net?: number
+          commission?: number
+          commission_breakdown?: NonNullable<Json>
+          computed_at?: string
+          computed_by?: string | null
+          created_at?: string
+          deduction_days?: number
+          half_days?: number
+          id?: string
+          is_excluded?: boolean
+          late_days?: number
+          late_deduction_days?: number
+          net_pay?: number
+          not_employed_days?: number
+          override_at?: string | null
+          override_by?: string | null
+          override_reason?: string | null
+          override_unresolved?: boolean
+          rules_snapshot?: NonNullable<Json>
+          run_id?: string
+          unpaid_leave_days?: number
+          unresolved_dates?: string[]
+          unresolved_days?: number
+          updated_at?: string
+          user_id?: string
+          working_days?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_lines_computed_by_fkey"
+            columns: ["computed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_lines_computed_by_fkey"
+            columns: ["computed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_lines_override_by_fkey"
+            columns: ["override_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_lines_override_by_fkey"
+            columns: ["override_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_lines_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_lines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_lines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payroll_runs: {
+        Row: {
+          created_at: string
+          created_by: string
+          finalised_at: string | null
+          finalised_by: string | null
+          id: string
+          period_month: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          finalised_at?: string | null
+          finalised_by?: string | null
+          id?: string
+          period_month: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          finalised_at?: string | null
+          finalised_by?: string | null
+          id?: string
+          period_month?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_finalised_by_fkey"
+            columns: ["finalised_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_finalised_by_fkey"
+            columns: ["finalised_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           admin_scope: string
@@ -1384,6 +1626,7 @@ export type Database = {
           updated_at: string
           work_email: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_scope?: string
           avatar_url?: string | null
@@ -1451,6 +1694,7 @@ export type Database = {
           key: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           key: string
@@ -1468,6 +1712,7 @@ export type Database = {
           last_no: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           last_no?: number
           year: number
@@ -1492,6 +1737,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action_reason?: string | null
           approver_id?: string | null
@@ -1549,24 +1795,41 @@ export type Database = {
           },
         ]
       }
+      sales_feed_pings: {
+        Row: {
+          created_at: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+        }
+        Update: {
+          created_at?: string
+          id?: never
+        }
+        Relationships: []
+      }
       share_logs: {
         Row: {
           channel: Database["public"]["Enums"]["share_channel"]
           created_at: string
           enrollment_id: string | null
           id: string
-          meta: Json
+          meta: NonNullable<Json>
           payment_id: string | null
           recipient: string | null
           sent_at: string
           sent_by: string | null
         }
+        ComputedFields: never
         Insert: {
           channel: Database["public"]["Enums"]["share_channel"]
           created_at?: string
           enrollment_id?: string | null
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           payment_id?: string | null
           recipient?: string | null
           sent_at?: string
@@ -1577,7 +1840,7 @@ export type Database = {
           created_at?: string
           enrollment_id?: string | null
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           payment_id?: string | null
           recipient?: string | null
           sent_at?: string
@@ -1630,6 +1893,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -1670,6 +1934,7 @@ export type Database = {
           user_id: string
           weekly_off: number[]
         }
+        ComputedFields: never
         Insert: {
           allow_field_punch?: boolean
           attendance_required?: boolean
@@ -1720,6 +1985,187 @@ export type Database = {
           },
         ]
       }
+      staff_commission_rules: {
+        Row: {
+          amount_per_sale: number | null
+          archive_reason: string | null
+          archived_at: string | null
+          archived_by: string | null
+          basis: string
+          created_at: string
+          created_by: string
+          effective_from: string
+          effective_to: string | null
+          id: string
+          is_active: boolean
+          mode: string
+          name: string
+          rate_percent: number | null
+          target: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_per_sale?: number | null
+          archive_reason?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
+          basis: string
+          created_at?: string
+          created_by: string
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          is_active?: boolean
+          mode: string
+          name: string
+          rate_percent?: number | null
+          target?: number
+          user_id: string
+        }
+        Update: {
+          amount_per_sale?: number | null
+          archive_reason?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
+          basis?: string
+          created_at?: string
+          created_by?: string
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          is_active?: boolean
+          mode?: string
+          name?: string
+          rate_percent?: number | null
+          target?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_commission_rules_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_commission_rules_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_commission_rules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_commission_rules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_commission_rules_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_commission_rules_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_salary_settings: {
+        Row: {
+          base_salary: number
+          created_at: string
+          created_by: string
+          is_payroll_enabled: boolean
+          last_working_day: string | null
+          notes: string | null
+          updated_at: string
+          updated_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_salary?: number
+          created_at?: string
+          created_by: string
+          is_payroll_enabled?: boolean
+          last_working_day?: string | null
+          notes?: string | null
+          updated_at?: string
+          updated_by: string
+          user_id: string
+        }
+        Update: {
+          base_salary?: number
+          created_at?: string
+          created_by?: string
+          is_payroll_enabled?: boolean
+          last_working_day?: string | null
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_salary_settings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_salary_settings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_salary_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_salary_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_salary_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_salary_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "staff_directory_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_sensitive_details: {
         Row: {
           address: string | null
@@ -1730,6 +2176,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           dob?: string | null
@@ -1783,6 +2230,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           contact_name?: string | null
@@ -1839,6 +2287,7 @@ export type Database = {
           id: number
           last_no: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last_no?: number
@@ -1869,6 +2318,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -1951,6 +2401,7 @@ export type Database = {
           student_id: string
           to_user: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enrollment_id?: string | null
@@ -2056,6 +2507,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           country?: string
           created_at?: string
@@ -2096,6 +2548,7 @@ export type Database = {
           vat_treatment: string | null
           vat_type: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "enrollments_student_id_fkey"
@@ -2139,6 +2592,7 @@ export type Database = {
           updated_at: string | null
           work_email: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "profiles_reports_to_fkey"
@@ -2186,6 +2640,7 @@ export type Database = {
           verified_docs_count: number | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "students_created_by_fkey"
@@ -2386,10 +2841,10 @@ export type Database = {
         }
         Returns: Json
       }
-      current_app_role: { Args: never; Returns: string }
-      current_role: { Args: never; Returns: string }
+      current_app_role: { Args: Record<PropertyKey, never>; Returns: string }
+      current_role: { Args: Record<PropertyKey, never>; Returns: string }
       dashboard_kpis:
-        | { Args: never; Returns: Json }
+        | { Args: Record<PropertyKey, never>; Returns: Json }
         | {
             Args: { p_from: string; p_staff_id?: string; p_to: string }
             Returns: Json
@@ -2398,6 +2853,8 @@ export type Database = {
         Args: { p_student_id: string }
         Returns: undefined
       }
+      finalise_payroll_run: { Args: { p_run_id: string }; Returns: undefined }
+      generate_payroll_run: { Args: { p_month: string }; Returns: string }
       get_admin_recipients_for: {
         Args: { p_staff_id?: string }
         Returns: {
@@ -2405,7 +2862,7 @@ export type Database = {
         }[]
       }
       get_candidate_directory_kpis: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           balance_due_count: number
           collected_this_month: number
@@ -2451,14 +2908,14 @@ export type Database = {
       get_sales_feed: {
         Args: { p_limit?: number }
         Returns: {
-          amount: number | null
-          course_name: string | null
+          amount: number
+          course_name: string
           happened_at: string
           id: string
           kind: string
           staff_id: string
           staff_name: string
-          university_name: string | null
+          university_name: string
         }[]
       }
       get_staff_leaderboard:
@@ -2504,7 +2961,7 @@ export type Database = {
             }[]
           }
       get_staff_list: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           admin_scope: string
           collections_this_month: number
@@ -2524,7 +2981,7 @@ export type Database = {
         }[]
       }
       get_upcoming_celebrations_this_week: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           celebration_date: string
@@ -2544,23 +3001,132 @@ export type Database = {
         Returns: boolean
       }
       import_programs: { Args: { p_data: Json }; Returns: Json }
-      is_active_user: { Args: never; Returns: boolean }
-      is_admin_or_above: { Args: never; Returns: boolean }
+      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin_or_above: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_candidate_visible: {
         Args: { p_owner_id: string; p_student_id: string }
         Returns: boolean
       }
-      is_owner: { Args: never; Returns: boolean }
-      is_super_admin: { Args: never; Returns: boolean }
+      is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       lookup_candidate_for_payment: { Args: { p_query: string }; Returns: Json }
-      mark_all_notifications_read: { Args: never; Returns: number }
+      mark_all_notifications_read: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       mark_daily_absences: { Args: { p_date?: string }; Returns: number }
       mark_notification_read: { Args: { p_id: string }; Returns: boolean }
+      payroll_admissions_count: {
+        Args: { p_month: string; p_user: string }
+        Returns: number
+      }
+      payroll_archive_commission_rule: {
+        Args: { p_reason: string; p_rule_id: string }
+        Returns: undefined
+      }
+      payroll_attendance_deduction: {
+        Args: {
+          p_base: number
+          p_deduction_days: number
+          p_working_days: number
+        }
+        Returns: number
+      }
+      payroll_attendance_summary: {
+        Args: { p_month: string; p_user: string }
+        Returns: {
+          absent_days: number
+          deduction_days: number
+          half_days: number
+          late_days: number
+          late_deduction_days: number
+          not_employed_days: number
+          unpaid_leave_days: number
+          unresolved_dates: string[]
+          unresolved_days: number
+          working_days: number
+        }[]
+      }
+      payroll_can_manage: { Args: { p_user: string }; Returns: boolean }
+      payroll_collections_net: {
+        Args: { p_month: string; p_user: string }
+        Returns: number
+      }
+      payroll_commission_from_rules: {
+        Args: { p_admissions: number; p_collections_net: number; p_rules: Json }
+        Returns: Json
+      }
+      payroll_create_commission_rule: {
+        Args: {
+          p_amount_per_sale: number
+          p_basis: string
+          p_effective_from: string
+          p_effective_to?: string
+          p_mode: string
+          p_name: string
+          p_rate_percent: number
+          p_target: number
+          p_user: string
+        }
+        Returns: string
+      }
+      payroll_eligible_users: {
+        Args: { p_month: string }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      payroll_late_deduction_days: {
+        Args: { p_late_days: number; p_lates_per_half_day: number }
+        Returns: number
+      }
+      payroll_month_start: { Args: { p_month: string }; Returns: string }
+      payroll_refresh_line: {
+        Args: { p_run_id: string; p_user: string }
+        Returns: undefined
+      }
+      payroll_rules_snapshot: {
+        Args: { p_month: string; p_user: string }
+        Returns: Json
+      }
+      payroll_run_totals: {
+        Args: { p_run_id: string }
+        Returns: {
+          adjustments_total: number
+          base_total: number
+          blocked_count: number
+          commission_total: number
+          deduction_total: number
+          net_total: number
+          staff_count: number
+        }[]
+      }
+      payroll_set_lates_rule: {
+        Args: { p_lates_per_half_day: number }
+        Returns: undefined
+      }
+      payroll_set_override: {
+        Args: { p_line_id: string; p_override: boolean; p_reason: string }
+        Returns: undefined
+      }
+      payroll_upsert_salary: {
+        Args: {
+          p_base_salary: number
+          p_is_payroll_enabled?: boolean
+          p_last_working_day?: string
+          p_notes?: string
+          p_user: string
+        }
+        Returns: undefined
+      }
       process_daily_attendance_absences: {
         Args: { p_target_date?: string }
         Returns: Json
       }
-      process_daily_attendance_close: { Args: never; Returns: Json }
+      process_daily_attendance_close: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       process_daily_celebrations: { Args: { p_date?: string }; Returns: Json }
       punch: {
         Args: {
@@ -2909,7 +3475,7 @@ export type Database = {
         }
       }
       visible_user_ids: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           user_id: string
         }[]

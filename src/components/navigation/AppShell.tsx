@@ -18,6 +18,7 @@ import {
   Bell,
   Trophy,
   Clock,
+  Wallet,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -135,6 +136,7 @@ export function AppShell({
     { href: isSuperAdmin ? '/admin/attendance' : '/attendance', label: 'Attendance', icon: Clock },
     { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
     { href: '/reports', label: 'Reports', icon: FileBarChart },
+    { href: '/payslips', label: 'Payslips', icon: Wallet },
     ...(isAdminOrAbove ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
   ]
 
@@ -457,6 +459,18 @@ export function AppShell({
               <span className="flex items-center gap-3">
                 <User className="w-5 h-5 text-[#00A57E]" />
                 My Profile & Preferences
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#6B7272]" />
+            </Link>
+
+            <Link
+              href="/payslips"
+              onClick={() => setAccountOpen(false)}
+              className="flex items-center justify-between p-3.5 rounded-2xl border border-[#E4E7E7] hover:bg-[#F5F6F6] text-sm font-medium text-[#0A0A0A] transition"
+            >
+              <span className="flex items-center gap-3">
+                <Wallet className="w-5 h-5 text-[#00A57E]" />
+                My Payslips
               </span>
               <ChevronRight className="w-4 h-4 text-[#6B7272]" />
             </Link>

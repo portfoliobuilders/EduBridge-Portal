@@ -10,13 +10,15 @@ import {
 import { requireAdminOrAbove } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { AdminStaffEditForm } from './AdminStaffEditForm'
+import { StaffPayrollCard } from './StaffPayrollCard'
+import type { CommissionRule, SalarySettings } from '@/lib/payroll/types'
 
 interface AdminStaffDetailPageProps {
   params: Promise<{ id: string }>
 }
 
 export default async function AdminStaffDetailPage({ params }: AdminStaffDetailPageProps) {
-  await requireAdminOrAbove()
+  const { profile: viewer } = await requireAdminOrAbove()
   const { id } = await params
   const supabase = await createClient()
 
@@ -58,6 +60,25 @@ export default async function AdminStaffDetailPage({ params }: AdminStaffDetailP
     .select('*')
     .eq('user_id', id)
     .maybeSingle()
+
+  // Payroll: RLS decides who may see a person's salary and rules (owner: all;
+  // admin: staff in scope, never self). Ask the same helper before showing the card.
+  const { data: canManagePayroll } = await supabase.rpc('payroll_can_manage', { p_user: id })
+  let salary: SalarySettings | null = null
+  let rules: CommissionRule[] = []
+  if (canManagePayroll) {
+    const [salaryRes, rulesRes] = await Promise.all([
+      supabase.from('staff_salary_settings').select('*').eq('user_id', id).maybeSingle(),
+      supabase
+        .from('staff_commission_rules')
+        .select('*')
+        .eq('user_id', id)
+        .order('is_active', { ascending: false })
+        .order('effective_from', { ascending: false }),
+    ])
+    salary = (salaryRes.data as SalarySettings | null) ?? null
+    rules = (rulesRes.data ?? []) as CommissionRule[]
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -129,6 +150,15 @@ export default async function AdminStaffDetailPage({ params }: AdminStaffDetailP
         attendanceSettings={attendanceSettings}
         offices={offices || []}
       />
+
+      {canManagePayroll && (
+        <StaffPayrollCard
+          userId={id}
+          salary={salary}
+          rules={rules}
+          canEditSalary={viewer.role === 'super_admin'}
+        />
+      )}
     </div>
   )
 }

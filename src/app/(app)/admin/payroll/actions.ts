@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth'
-import { payrollDb } from '@/lib/payroll/types'
 import {
   latesRuleSchema,
   monthSchema,
@@ -35,7 +34,7 @@ export async function generatePayrollAction(month: string): Promise<ActionResult
   const parsed = monthSchema.safeParse(month)
   if (!parsed.success) return { success: false, error: 'Pick a valid month' }
 
-  const db = payrollDb(await createClient())
+  const db = await createClient()
   const { error } = await db.rpc('generate_payroll_run', { p_month: monthToDate(parsed.data) })
   if (error) return rpcError(error.message)
   revalidatePath('/admin/payroll')
@@ -47,7 +46,7 @@ export async function finalisePayrollAction(runId: string): Promise<ActionResult
   const parsed = uuidSchema.safeParse(runId)
   if (!parsed.success) return { success: false, error: 'Invalid run' }
 
-  const db = payrollDb(await createClient())
+  const db = await createClient()
   const { error } = await db.rpc('finalise_payroll_run', { p_run_id: parsed.data })
   if (error) return rpcError(error.message)
   revalidatePath('/admin/payroll')
@@ -64,7 +63,7 @@ export async function setOverrideAction(input: {
   const parsed = overrideSchema.safeParse(input)
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' }
 
-  const db = payrollDb(await createClient())
+  const db = await createClient()
   const { error } = await db.rpc('payroll_set_override', {
     p_line_id: parsed.data.lineId,
     p_override: parsed.data.override,
@@ -80,7 +79,7 @@ export async function setLatesRuleAction(value: number): Promise<ActionResult> {
   const parsed = latesRuleSchema.safeParse(value)
   if (!parsed.success) return { success: false, error: 'Enter a whole number from 0 to 31' }
 
-  const db = payrollDb(await createClient())
+  const db = await createClient()
   const { error } = await db.rpc('payroll_set_lates_rule', { p_lates_per_half_day: parsed.data })
   if (error) return rpcError(error.message)
   revalidatePath('/admin/payroll')
