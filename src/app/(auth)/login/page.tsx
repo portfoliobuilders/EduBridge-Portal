@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { loginAction } from './actions'
 import { ResetPasswordDialog } from './ResetPasswordDialog'
+import { PortfolixBadge } from '@/components/PortfolixBadge'
 import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -171,14 +172,19 @@ function LoginForm() {
         </form>
       </div>
 
-      {/* Below the card: Staff access only + Need help */}
-      <div className="mt-6 text-center space-y-1">
-        <p className="text-xs font-semibold text-[#0A0A0A]">
-          Staff access only
-        </p>
-        <p className="text-[11px] text-[#6B7272]">
-          Need help? Contact your administrator
-        </p>
+      {/* Below the card: Staff access only + Need help + Portfolix Tech badge */}
+      <div className="mt-6 text-center space-y-3">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-[#0A0A0A]">
+            Staff access only
+          </p>
+          <p className="text-[11px] text-[#6B7272]">
+            Need help? Contact your administrator
+          </p>
+        </div>
+        <div className="pt-1">
+          <PortfolixBadge compact />
+        </div>
       </div>
     </div>
   )

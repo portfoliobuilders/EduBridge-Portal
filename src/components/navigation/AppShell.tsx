@@ -39,6 +39,7 @@ import {
 import { GlobalSearchDialog } from '@/components/GlobalSearchDialog'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { UserAvatar } from '@/components/UserAvatar'
+import { PortfolixBadge } from '@/components/PortfolixBadge'
 import { InstallAppCard } from '@/components/pwa/InstallAppCard'
 import { SalesFeedToasts } from '@/components/sales-feed/SalesFeed'
 import { HomePunchCard } from '@/components/attendance/HomePunchCard'
@@ -333,10 +334,13 @@ export function AppShell({
           <SalesFeedToasts userId={profile.id} />
         </div>
 
-        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8 print:p-0! print:max-w-none">
+        <main className="flex-1 min-w-0 overflow-x-hidden flex flex-col p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8 print:p-0! print:max-w-none">
           {/* Listener mounted on every page (install prompt fires once per load); card shows on Home only */}
           <InstallAppCard visible={pathname === '/'} />
-          {children}
+          <div className="flex-1">{children}</div>
+          <footer className="mt-10 pt-5 border-t border-[#E4E7E7]/70 flex justify-center sm:justify-end print:hidden!">
+            <PortfolixBadge compact />
+          </footer>
         </main>
 
         {/* Mobile Bottom Navigation (< 1024px): 2 + FAB + 2 Layout */}
