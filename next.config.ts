@@ -11,7 +11,8 @@ const securityHeaders = [
         ? "script-src 'self' 'unsafe-eval' 'unsafe-inline'"
         : "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://bhbgkhyewxaacqnjltwr.supabase.co",
+      // tile.openstreetmap.org: office geofence map tiles (admin attendance)
+      "img-src 'self' data: blob: https://bhbgkhyewxaacqnjltwr.supabase.co https://tile.openstreetmap.org",
       "connect-src 'self' https://bhbgkhyewxaacqnjltwr.supabase.co wss://bhbgkhyewxaacqnjltwr.supabase.co",
       "font-src 'self' data:",
       "worker-src 'self' blob:",

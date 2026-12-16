@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { MapPin, Navigation, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+// Bundled, not fetched from a CDN: the site CSP (style-src 'self') blocks external stylesheets.
+import 'leaflet/dist/leaflet.css'
 
 interface OfficeMapPickerProps {
   latitude: number
@@ -26,24 +28,22 @@ export function OfficeMapPicker({
   const circleRef = useRef<any>(null)
 
   const [locating, setLocating] = useState(false)
+  // Handlers are bound once at map creation; read the latest radius through a ref.
+  const radiusRef = useRef(radiusMeters)
+  useEffect(() => {
+    radiusRef.current = radiusMeters
+  }, [radiusMeters])
   const [geoError, setGeoError] = useState<string | null>(null)
 
   useEffect(() => {
     // Dynamic import of Leaflet on client side
     let isMounted = true
+    let resizeObserver: ResizeObserver | null = null
 
     async function initMap() {
       if (!mapContainerRef.current || mapInstanceRef.current) return
 
       const L = await import('leaflet')
-      // Inject leaflet CSS if not already present
-      if (!document.getElementById('leaflet-css')) {
-        const link = document.createElement('link')
-        link.id = 'leaflet-css'
-        link.rel = 'stylesheet'
-        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
-        document.head.appendChild(link)
-      }
 
       if (!isMounted || !mapContainerRef.current) return
 
@@ -57,7 +57,8 @@ export function OfficeMapPicker({
         zoomControl: false,
       })
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      // Single host (OSM no longer recommends a/b/c subdomains); must match img-src in next.config.ts.
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(map)
@@ -102,7 +103,7 @@ export function OfficeMapPicker({
         onChange({
           lat: parseFloat(pos.lat.toFixed(7)),
           lng: parseFloat(pos.lng.toFixed(7)),
-          radiusM: radiusMeters,
+          radiusM: radiusRef.current,
         })
       })
 
@@ -113,19 +114,26 @@ export function OfficeMapPicker({
         onChange({
           lat: parseFloat(e.latlng.lat.toFixed(7)),
           lng: parseFloat(e.latlng.lng.toFixed(7)),
-          radiusM: radiusMeters,
+          radiusM: radiusRef.current,
         })
       })
 
       mapInstanceRef.current = map
       markerRef.current = marker
       circleRef.current = circle
+
+      // The map is created while the dialog is still animating open (size 0),
+      // which leaves Leaflet with a broken single-tile layout. Re-measure
+      // whenever the container's size changes.
+      resizeObserver = new ResizeObserver(() => map.invalidateSize())
+      resizeObserver.observe(mapContainerRef.current)
     }
 
     initMap()
 
     return () => {
       isMounted = false
+      resizeObserver?.disconnect()
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove()
         mapInstanceRef.current = null
