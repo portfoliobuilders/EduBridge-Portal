@@ -147,7 +147,7 @@ export function AppShell({
   )
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F6F6] print:block print:min-h-0 print:bg-white">
+    <div className="min-h-screen overflow-x-clip flex flex-col lg:flex-row bg-[#F5F6F6] print:block print:min-h-0 print:bg-white">
       <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
 
       {/* Desktop Left Sidebar (>= 1024px) */}

@@ -82,6 +82,7 @@ export async function proxy(request: NextRequest) {
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/brand') ||
+    pathname.startsWith('/avatars') ||
     pathname.startsWith('/vendor') ||
     pathname.startsWith('/icons') ||
     pathname.startsWith('/fonts') ||
@@ -160,8 +161,13 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // If logged in and browsing /login, redirect to Home
+  // If logged in and browsing /login, redirect to Home — unless they were just
+  // bounced here for being inactive, in which case sign out and render /login.
   if (isLoginPage) {
+    if (request.nextUrl.searchParams.get('reason') === 'inactive') {
+      await supabase.auth.signOut()
+      return response
+    }
     const redirectUrl = request.nextUrl.clone()
     redirectUrl.pathname = '/'
     redirectUrl.searchParams.delete('redirectedFrom')
