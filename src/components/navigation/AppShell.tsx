@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/dialog'
 import { GlobalSearchDialog } from '@/components/GlobalSearchDialog'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { UserAvatar } from '@/components/UserAvatar'
 import { InstallAppCard } from '@/components/pwa/InstallAppCard'
 import { SalesFeedToasts } from '@/components/sales-feed/SalesFeed'
 import { HomePunchCard } from '@/components/attendance/HomePunchCard'
@@ -45,6 +46,7 @@ import { CelebrantTopStrip } from '@/components/celebrations/CelebrantTopStrip'
 import { CelebrationBanner } from '@/components/celebrations/CelebrationBanner'
 import type { CelebrationPerson } from '@/components/celebrations/actions'
 import { cn } from '@/lib/utils'
+import { activeNavHref } from './active-nav'
 import type { Profile } from '@/lib/auth'
 
 export function AppShell({
@@ -139,6 +141,10 @@ export function AppShell({
     { href: '/payslips', label: 'Payslips', icon: Wallet },
     ...(isAdminOrAbove ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
   ]
+  const activeDesktopHref = activeNavHref(
+    pathname,
+    desktopNavItems.map((i) => i.href)
+  )
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F6F6] print:block print:min-h-0 print:bg-white">
@@ -184,15 +190,13 @@ export function AppShell({
         <nav className="flex-1 overflow-y-auto px-3 space-y-1 py-1">
           {desktopNavItems.map((item) => {
             const Icon = item.icon
-            const isActive =
-              item.href === '/'
-                ? pathname === '/'
-                : pathname.startsWith(item.href)
+            const isActive = item.href === activeDesktopHref
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors',
                   isActive
@@ -237,18 +241,14 @@ export function AppShell({
                 }`}
                 title="Your profile & preferences"
               >
-                <div className="w-9 h-9 rounded-full bg-[#00A57E] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden relative ring-2 ring-[#E6F6F2]">
-                  {profile.avatar_url ? (
-                    <Image
-                      src={profile.avatar_url}
-                      alt={profile.full_name}
-                      width={36}
-                      height={36}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    profile.full_name[0]
-                  )}
+                <div className="relative shrink-0">
+                  <UserAvatar
+                    name={profile.full_name}
+                    avatarUrl={profile.avatar_url}
+                    gender={profile.gender}
+                    size={36}
+                    className="ring-2 ring-[#E6F6F2] text-xs"
+                  />
                   {selfCelebration && (
                     <span
                       className="absolute -bottom-0.5 -right-0.5 text-[10px]"
@@ -333,7 +333,7 @@ export function AppShell({
           <SalesFeedToasts userId={profile.id} />
         </div>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8 print:p-0! print:max-w-none">
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8 print:p-0! print:max-w-none">
           {/* Listener mounted on every page (install prompt fires once per load); card shows on Home only */}
           <InstallAppCard visible={pathname === '/'} />
           {children}

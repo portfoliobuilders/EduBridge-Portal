@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useState, useRef, useMemo } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
+import { UserAvatar } from '@/components/UserAvatar'
 import {
   Upload,
   Lock,
@@ -40,6 +40,7 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
 
   // Editable fields
   const [displayName, setDisplayName] = useState(profile.display_name || '')
+  const [gender, setGender] = useState(profile.gender || '')
   const [phone, setPhone] = useState(profile.phone || '')
   const [personalEmail, setPersonalEmail] = useState(profile.personal_email || '')
   const [dob, setDob] = useState(profile.dob || '')
@@ -58,6 +59,7 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
   const hasChanges = useMemo(() => {
     return (
       displayName !== (profile.display_name || '') ||
+      gender !== (profile.gender || '') ||
       phone !== (profile.phone || '') ||
       personalEmail !== (profile.personal_email || '') ||
       dob !== (profile.dob || '') ||
@@ -67,6 +69,7 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
     )
   }, [
     displayName,
+    gender,
     phone,
     personalEmail,
     dob,
@@ -78,6 +81,7 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
 
   const handleDiscard = () => {
     setDisplayName(profile.display_name || '')
+    setGender(profile.gender || '')
     setPhone(profile.phone || '')
     setPersonalEmail(profile.personal_email || '')
     setDob(profile.dob || '')
@@ -130,6 +134,7 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
 
     const formData = new FormData()
     formData.append('display_name', displayName)
+    formData.append('gender', gender)
     formData.append('phone', phone)
     formData.append('personal_email', personalEmail)
     formData.append('dob', dob)
@@ -144,6 +149,7 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
       setProfile((prev) => ({
         ...prev,
         display_name: displayName,
+        gender: gender || null,
         phone,
         personal_email: personalEmail,
         dob,
@@ -219,19 +225,13 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pt-2 sm:pt-0">
           {/* Avatar (96px) with hover overlay */}
           <div className="relative group shrink-0">
-            <div className="w-24 h-24 rounded-full bg-[#00A57E] text-white flex items-center justify-center font-bold text-3xl overflow-hidden ring-4 ring-[#E6F6F2] shadow-sm">
-              {profile.avatar_url ? (
-                <Image
-                  src={profile.avatar_url}
-                  alt={profile.full_name}
-                  width={96}
-                  height={96}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                profile.full_name[0]
-              )}
-            </div>
+            <UserAvatar
+              name={profile.full_name}
+              avatarUrl={profile.avatar_url}
+              gender={gender || profile.gender}
+              size={96}
+              className="ring-4 ring-[#E6F6F2] shadow-sm text-3xl"
+            />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -366,6 +366,24 @@ export function StaffProfileForm({ initialProfile }: StaffProfileFormProps) {
               placeholder="+971 50 123 4567"
               className="mt-1.5 text-xs rounded-xl border-[#E4E7E7] focus-visible:ring-[#00A57E]"
             />
+          </div>
+
+          <div>
+            <Label htmlFor="gender" className="text-xs font-semibold text-[#0A0A0A]">
+              Gender (Default Avatar)
+            </Label>
+            <select
+              id="gender"
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              className="mt-1.5 w-full h-10 px-3 text-xs rounded-xl border border-[#E4E7E7] bg-white text-[#0A0A0A] focus:outline-none focus:ring-2 focus:ring-[#00A57E]"
+            >
+              <option value="">Not specified (initials)</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+            <p className="text-[10px] text-[#6B7272] mt-1">Shown as your animated default avatar when no photo is uploaded.</p>
           </div>
 
           <div>

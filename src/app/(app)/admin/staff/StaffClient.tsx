@@ -57,6 +57,8 @@ export interface StaffMember {
   job_title: string | null
   reports_to: string | null
   reports_to_name: string | null
+  employee_id?: string | null
+  joining_date?: string | null
   admin_scope: 'team' | 'company' | string
   is_support: boolean
   is_sales_team?: boolean
@@ -98,6 +100,8 @@ export function StaffClient({
   const [formRole, setFormRole] = useState<'super_admin' | 'admin' | 'staff'>('staff')
   const [formJobTitle, setFormJobTitle] = useState<string>('')
   const [formReportsTo, setFormReportsTo] = useState<string>('none')
+  const [formEmployeeId, setFormEmployeeId] = useState('')
+  const [formJoiningDate, setFormJoiningDate] = useState('')
   const [formAdminScope, setFormAdminScope] = useState<'team' | 'company'>('team')
   const [formIsSupport, setFormIsSupport] = useState(false)
   const [formIsSalesTeam, setFormIsSalesTeam] = useState(false)
@@ -156,6 +160,8 @@ export function StaffClient({
     setFormRole('staff')
     setFormJobTitle('')
     setFormReportsTo(isSuperAdmin ? 'none' : currentUserId)
+    setFormEmployeeId('')
+    setFormJoiningDate('')
     setFormAdminScope('team')
     setFormIsSupport(false)
     setFormIsSalesTeam(false)
@@ -171,6 +177,8 @@ export function StaffClient({
     setFormRole(member.role === 'owner' ? 'super_admin' : (member.role as 'super_admin' | 'admin' | 'staff'))
     setFormJobTitle(member.job_title || '')
     setFormReportsTo(member.reports_to || 'none')
+    setFormEmployeeId(member.employee_id || '')
+    setFormJoiningDate(member.joining_date ? member.joining_date.slice(0, 10) : '')
     setFormAdminScope((member.admin_scope as 'team' | 'company') || 'team')
     setFormIsSupport(member.is_support)
     setFormIsSalesTeam(Boolean(member.is_sales_team))
@@ -201,6 +209,8 @@ export function StaffClient({
       if (formReportsTo && formReportsTo !== 'none') {
         formData.append('reports_to', formReportsTo)
       }
+      formData.append('employee_id', formEmployeeId.trim())
+      formData.append('joining_date', formJoiningDate.trim())
       formData.append('admin_scope', formAdminScope)
       formData.append('is_support', String(formIsSupport))
       formData.append('is_sales_team', String(formIsSalesTeam))
@@ -597,203 +607,266 @@ export function StaffClient({
 
       {/* Add / Edit Staff Sheet */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="right" className="sm:max-w-[480px] w-full">
+        <SheetContent side="right" className="sm:max-w-[500px] w-full p-0 flex flex-col">
           <form onSubmit={handleFormSubmit} className="flex flex-col h-full">
-            <SheetHeader>
-              <SheetTitle>{editingMember ? 'Edit Staff Member' : 'Add Staff Member'}</SheetTitle>
-              <SheetDescription>
+            <SheetHeader className="px-6 pt-6 pb-4 border-b border-border bg-[#FAFAFA]">
+              <SheetTitle className="text-base font-bold text-[#0A0A0A]">
+                {editingMember ? 'Edit Staff Member' : 'Add Staff Member'}
+              </SheetTitle>
+              <SheetDescription className="text-xs text-[#6B7272]">
                 {editingMember
-                  ? 'Update job title, reporting hierarchy, and team permissions.'
+                  ? 'Update HR details, job title, reporting hierarchy, and team permissions.'
                   : 'Invite a new team member. An email with a secure link will be sent to set their password.'}
               </SheetDescription>
             </SheetHeader>
 
-            <div className="py-6 space-y-4 flex-1 overflow-y-auto pr-1">
+            <div className="px-6 py-5 space-y-5 flex-1 overflow-y-auto">
               {formError && (
                 <div className="p-3.5 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs space-y-1">
                   <span className="font-medium">{formError}</span>
                 </div>
               )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-name" className="text-xs font-semibold">
-                  Full Name <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="staff-name"
-                  placeholder="e.g. Sarah Khan"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  className="rounded-xl h-10"
-                  required
-                />
+              {/* Section 1: Identity & Contact */}
+              <div className="space-y-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7272]">
+                  Identity &amp; Contact
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-name" className="text-xs font-semibold">
+                    Full Name <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="staff-name"
+                    placeholder="e.g. Sarah Khan"
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    className="rounded-xl h-10"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-email" className="text-xs font-semibold">
+                    Email Address <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="staff-email"
+                    type="email"
+                    placeholder="s.khan@edubridge.ae"
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    className="rounded-xl h-10"
+                    required
+                    disabled={Boolean(editingMember)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-phone" className="text-xs font-semibold">
+                    Phone Number
+                  </Label>
+                  <Input
+                    id="staff-phone"
+                    placeholder="+971 50 123 4567"
+                    value={formPhone}
+                    onChange={(e) => setFormPhone(e.target.value)}
+                    className="rounded-xl h-10"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-email" className="text-xs font-semibold">
-                  Email Address <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="staff-email"
-                  type="email"
-                  placeholder="s.khan@edubridge.ae"
-                  value={formEmail}
-                  onChange={(e) => setFormEmail(e.target.value)}
-                  className="rounded-xl h-10"
-                  required
-                  disabled={Boolean(editingMember)}
-                />
+              {/* Section 2: HR Details */}
+              <div className="space-y-3.5 pt-4 border-t border-border">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7272]">
+                  HR Details
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="staff-employee-id" className="text-xs font-semibold">
+                      Employee ID
+                    </Label>
+                    <Input
+                      id="staff-employee-id"
+                      placeholder="e.g. EB-014"
+                      value={formEmployeeId}
+                      onChange={(e) => setFormEmployeeId(e.target.value)}
+                      className="rounded-xl h-10 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="staff-joining-date" className="text-xs font-semibold">
+                      Joining Date
+                    </Label>
+                    <Input
+                      id="staff-joining-date"
+                      type="date"
+                      value={formJoiningDate}
+                      onChange={(e) => setFormJoiningDate(e.target.value)}
+                      className="rounded-xl h-10 text-xs"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-phone" className="text-xs font-semibold">
-                  Phone Number
-                </Label>
-                <Input
-                  id="staff-phone"
-                  placeholder="+971 50 123 4567"
-                  value={formPhone}
-                  onChange={(e) => setFormPhone(e.target.value)}
-                  className="rounded-xl h-10"
-                />
-              </div>
+              {/* Section 3: Role & Hierarchy */}
+              <div className="space-y-3.5 pt-4 border-t border-border">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7272]">
+                  Role &amp; Reporting Hierarchy
+                </p>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-role" className="text-xs font-semibold">
-                  System Role <span className="text-destructive">*</span>
-                </Label>
-                <Select
-                  value={formRole}
-                  onValueChange={(val) => setFormRole(val as 'super_admin' | 'admin' | 'staff')}
-                  disabled={!isSuperAdmin}
-                >
-                  <SelectTrigger id="staff-role" className="h-10 rounded-xl text-xs">
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {isSuperAdmin && (
-                      <SelectItem value="super_admin">Super Admin (Full Access)</SelectItem>
-                    )}
-                    {isSuperAdmin && (
-                      <SelectItem value="admin">Admin (Team Lead / Department)</SelectItem>
-                    )}
-                    <SelectItem value="staff">Staff (Admission Counsellor)</SelectItem>
-                  </SelectContent>
-                </Select>
-                {!isSuperAdmin && (
-                  <p className="text-[11px] text-muted-foreground">
-                    Admins can only manage and invite Staff counsellors.
-                  </p>
-                )}
-              </div>
-
-              {/* Admin Scope (visible only when role is admin) */}
-              {formRole === 'admin' && (
-                <div className="space-y-1.5 p-3 rounded-xl bg-[#F5F6F6] border border-border">
-                  <Label htmlFor="admin-scope" className="text-xs font-semibold">
-                    Admin Access Scope
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-role" className="text-xs font-semibold">
+                    System Role <span className="text-destructive">*</span>
                   </Label>
                   <Select
-                    value={formAdminScope}
-                    onValueChange={(val) => setFormAdminScope(val as 'team' | 'company')}
+                    value={formRole}
+                    onValueChange={(val) => setFormRole(val as 'super_admin' | 'admin' | 'staff')}
                     disabled={!isSuperAdmin}
                   >
-                    <SelectTrigger id="admin-scope" className="h-10 rounded-xl text-xs bg-white">
-                      <SelectValue placeholder="Select scope" />
+                    <SelectTrigger id="staff-role" className="h-10 rounded-xl text-xs">
+                      <SelectValue placeholder="Select role">
+                        {formRole === 'super_admin'
+                          ? 'Super Admin (Full Access)'
+                          : formRole === 'admin'
+                            ? 'Admin (Team Lead / Department)'
+                            : 'Staff (Admission Counsellor)'}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="team">Team (Direct & indirect reports)</SelectItem>
-                      <SelectItem value="company">Company (All staff members)</SelectItem>
+                      {isSuperAdmin && (
+                        <SelectItem value="super_admin">Super Admin (Full Access)</SelectItem>
+                      )}
+                      {isSuperAdmin && (
+                        <SelectItem value="admin">Admin (Team Lead / Department)</SelectItem>
+                      )}
+                      <SelectItem value="staff">Staff (Admission Counsellor)</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-[11px] text-muted-foreground">
-                    Team scope restricts dashboards, reports, and staff management to subordinates in their reporting chain.
-                  </p>
+                  {!isSuperAdmin && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Admins can only manage and invite Staff counsellors.
+                    </p>
+                  )}
                 </div>
-              )}
 
-              {/* Job Title */}
-              <div className="flex items-center justify-between p-3.5 bg-[#F5F6F6] rounded-xl border border-border">
-                <div className="space-y-0.5">
-                  <Label className="text-xs font-semibold">Sales Team Member</Label>
-                  <p className="text-[11px] text-muted-foreground">
-                    Assign candidate admission sales role and display on leaderboard.
-                  </p>
+                {/* Admin Scope (visible only when role is admin) */}
+                {formRole === 'admin' && (
+                  <div className="space-y-1.5 p-3 rounded-xl bg-[#F5F6F6] border border-border">
+                    <Label htmlFor="admin-scope" className="text-xs font-semibold">
+                      Admin Access Scope
+                    </Label>
+                    <Select
+                      value={formAdminScope}
+                      onValueChange={(val) => setFormAdminScope(val as 'team' | 'company')}
+                      disabled={!isSuperAdmin}
+                    >
+                      <SelectTrigger id="admin-scope" className="h-10 rounded-xl text-xs bg-white">
+                        <SelectValue placeholder="Select scope">
+                          {formAdminScope === 'company'
+                            ? 'Company (All staff members)'
+                            : 'Team (Direct & indirect reports)'}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="team">Team (Direct &amp; indirect reports)</SelectItem>
+                        <SelectItem value="company">Company (All staff members)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[11px] text-muted-foreground">
+                      Team scope restricts dashboards, reports, and staff management to subordinates in their reporting chain.
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between p-3.5 bg-[#F5F6F6] rounded-xl border border-border">
+                  <div className="space-y-0.5 pr-3">
+                    <Label className="text-xs font-semibold">Sales Team Member</Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Assign candidate admission sales role and display on leaderboard.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formIsSalesTeam}
+                    onCheckedChange={setFormIsSalesTeam}
+                  />
                 </div>
-                <Switch
-                  checked={formIsSalesTeam}
-                  onCheckedChange={setFormIsSalesTeam}
-                />
-              </div>
 
-              {/* Job Title */}
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-job-title" className="text-xs font-semibold">
-                  Job Title
-                </Label>
-                <Select
-                  value={formJobTitle || 'none'}
-                  onValueChange={(val) => setFormJobTitle(val === 'none' ? '' : (val || ''))}
-                >
-                  <SelectTrigger id="staff-job-title" className="h-10 rounded-xl text-xs">
-                    <SelectValue placeholder="Select Job Title" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No specific title</SelectItem>
-                    {jobTitles.map((jt) => (
-                      <SelectItem key={jt.id} value={jt.name}>
-                        {jt.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Reports To (Hierarchy / Team Lead) */}
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-reports-to" className="text-xs font-semibold">
-                  Reports To (Manager / Team Lead)
-                </Label>
-                <Select
-                  value={formReportsTo}
-                  onValueChange={(val) => setFormReportsTo(val || 'none')}
-                >
-                  <SelectTrigger id="staff-reports-to" className="h-10 rounded-xl text-xs">
-                    <SelectValue placeholder="Select reporting manager" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None (Direct Super Admin)</SelectItem>
-                    {managerOptions.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.full_name} ({m.role === 'owner' ? 'Super Admin' : m.role === 'admin' ? 'Admin' : 'Staff'}{m.job_title ? ` · ${m.job_title}` : ''})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Emergency Support Account toggle (Super Admin only) */}
-              {isSuperAdmin && (
-                <div className="pt-2">
-                  <label className="flex items-center gap-2 cursor-pointer p-3 rounded-xl border border-border bg-[#F5F6F6]">
-                    <input
-                      type="checkbox"
-                      checked={formIsSupport}
-                      onChange={(e) => setFormIsSupport(e.target.checked)}
-                      className="rounded border-border text-primary focus:ring-primary w-4 h-4"
-                    />
-                    <div className="text-xs">
-                      <span className="font-semibold block text-foreground">Emergency Support Account</span>
-                      <span className="text-muted-foreground text-[11px]">
-                        Account is gated by the company settings emergency support switch.
-                      </span>
-                    </div>
-                  </label>
+                {/* Job Title */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-job-title" className="text-xs font-semibold">
+                    Job Title
+                  </Label>
+                  <Select
+                    value={formJobTitle || 'none'}
+                    onValueChange={(val) => setFormJobTitle(val === 'none' ? '' : (val || ''))}
+                  >
+                    <SelectTrigger id="staff-job-title" className="h-10 rounded-xl text-xs">
+                      <SelectValue placeholder="Select Job Title">
+                        {formJobTitle || 'No specific title'}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No specific title</SelectItem>
+                      {jobTitles.map((jt) => (
+                        <SelectItem key={jt.id} value={jt.name}>
+                          {jt.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              )}
+
+                {/* Reports To (Hierarchy / Team Lead) */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-reports-to" className="text-xs font-semibold">
+                    Reports To (Manager / Team Lead)
+                  </Label>
+                  <Select
+                    value={formReportsTo}
+                    onValueChange={(val) => setFormReportsTo(val || 'none')}
+                  >
+                    <SelectTrigger id="staff-reports-to" className="h-10 rounded-xl text-xs">
+                      <SelectValue placeholder="Select reporting manager">
+                        {formReportsTo === 'none'
+                          ? 'None (Direct Super Admin)'
+                          : managerOptions.find((m) => m.id === formReportsTo)?.full_name ?? 'Select reporting manager'}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None (Direct Super Admin)</SelectItem>
+                      {managerOptions.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.full_name} ({m.role === 'owner' ? 'Super Admin' : m.role === 'admin' ? 'Admin' : 'Staff'}{m.job_title ? ` · ${m.job_title}` : ''})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Emergency Support Account toggle (Super Admin only) */}
+                {isSuperAdmin && (
+                  <div className="pt-1">
+                    <label className="flex items-center gap-2.5 cursor-pointer p-3 rounded-xl border border-border bg-[#F5F6F6]">
+                      <input
+                        type="checkbox"
+                        checked={formIsSupport}
+                        onChange={(e) => setFormIsSupport(e.target.checked)}
+                        className="rounded border-border text-primary focus:ring-primary w-4 h-4"
+                      />
+                      <div className="text-xs">
+                        <span className="font-semibold block text-foreground">Emergency Support Account</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Account is gated by the company settings emergency support switch.
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <SheetFooter className="pt-4 border-t border-border flex items-center justify-between gap-2">
+            <SheetFooter className="px-6 py-4 border-t border-border bg-[#FAFAFA] flex items-center justify-between gap-2">
               <Button
                 type="button"
                 variant="outline"

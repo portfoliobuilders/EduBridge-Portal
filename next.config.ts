@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+const SUPABASE = "https://bhbgkhyewxaacqnjltwr.supabase.co";
+// Office geofence picker (admin attendance): Geoapify tiles + geocoding, OSM tiles as fallback.
+const MAP_TILES = "https://maps.geoapify.com https://tile.openstreetmap.org";
+const GEOCODING = "https://api.geoapify.com";
+
 const securityHeaders = [
   {
     key: "Content-Security-Policy",
@@ -11,10 +16,11 @@ const securityHeaders = [
         ? "script-src 'self' 'unsafe-eval' 'unsafe-inline'"
         : "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      // tile.openstreetmap.org: office geofence map tiles (admin attendance)
-      "img-src 'self' data: blob: https://bhbgkhyewxaacqnjltwr.supabase.co https://tile.openstreetmap.org",
-      "connect-src 'self' https://bhbgkhyewxaacqnjltwr.supabase.co wss://bhbgkhyewxaacqnjltwr.supabase.co",
+      `img-src 'self' data: blob: ${SUPABASE} ${MAP_TILES}`,
+      `connect-src 'self' ${SUPABASE} wss://bhbgkhyewxaacqnjltwr.supabase.co ${GEOCODING}`,
       "font-src 'self' data:",
+      // 'self' blob: kept from the old child-src fallback; Supabase = signed PDF previews (DocumentViewerModal)
+      `frame-src 'self' blob: ${SUPABASE}`,
       "worker-src 'self' blob:",
       "child-src 'self' blob:",
       "frame-ancestors 'none'",
@@ -39,6 +45,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "bhbgkhyewxaacqnjltwr.supabase.co",
+        pathname: "/storage/v1/object/**",
+      },
+    ],
+  },
   allowedDevOrigins: [
     "localhost",
     "127.0.0.1",
