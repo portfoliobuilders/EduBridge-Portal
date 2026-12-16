@@ -331,7 +331,7 @@ export function SettingsClient({
       formData.append('monthly_top_performer_notification', String(Boolean(settings.monthly_top_performer_notification)))
       formData.append(
         'attendance_default_weekly_off',
-        (settings.attendance_default_weekly_off || [5]).join(',')
+        (settings.attendance_default_weekly_off || [0, 6]).join(',')
       )
 
       const res = await updateCompanySettingsAction(formData)
@@ -1334,7 +1334,7 @@ export function SettingsClient({
                   { day: 6, label: 'Saturday' },
                   { day: 0, label: 'Sunday' },
                 ].map((item) => {
-                  const currentOff = settings.attendance_default_weekly_off || [5]
+                  const currentOff = settings.attendance_default_weekly_off || [0, 6]
                   const isSelected = currentOff.includes(item.day)
                   return (
                     <button
