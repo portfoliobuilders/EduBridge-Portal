@@ -3,19 +3,11 @@
 import React, { useActionState, useState, useEffect, Suspense } from 'react'
 import Image from 'next/image'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { loginAction, requestPasswordResetAction } from './actions'
+import { loginAction } from './actions'
+import { ResetPasswordDialog } from './ResetPasswordDialog'
 import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { toast } from 'sonner'
 import {
   Lock,
   Mail,
@@ -37,10 +29,6 @@ function LoginForm() {
 
   const [state, formAction, isPending] = useActionState(loginAction, null)
   const [showPassword, setShowPassword] = useState(false)
-
-  const [resetEmail, setResetEmail] = useState('')
-  const [resetPending, setResetPending] = useState(false)
-  const [resetOpen, setResetOpen] = useState(false)
 
   // Detect Supabase implicit hash tokens from invite/recovery emails
   useEffect(() => {
@@ -70,25 +58,6 @@ function LoginForm() {
       }
     }
   }, [router])
-
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setResetPending(true)
-    try {
-      const res = await requestPasswordResetAction(resetEmail)
-      if (res?.error) {
-        toast.error(res.error)
-      } else {
-        toast.success('Password reset instructions sent to your email.')
-        setResetOpen(false)
-        setResetEmail('')
-      }
-    } catch {
-      toast.error('Failed to send reset email. Please try again.')
-    } finally {
-      setResetPending(false)
-    }
-  }
 
   return (
     <div className="w-full max-w-[420px] mx-auto">
@@ -157,49 +126,7 @@ function LoginForm() {
               <Label htmlFor="password" className="text-xs font-medium text-[#0A0A0A]">
                 Password
               </Label>
-              <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-                <DialogTrigger className="text-xs text-[#00A57E] hover:underline font-medium">
-                  Forgot password?
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-md rounded-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Reset Password</DialogTitle>
-                    <DialogDescription>
-                      Enter your email address and we will send you a link to reset your password.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handleResetPassword} className="space-y-4 mt-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="reset-email" className="text-xs">
-                        Work Email
-                      </Label>
-                      <Input
-                        id="reset-email"
-                        type="email"
-                        required
-                        value={resetEmail}
-                        onChange={(e) => setResetEmail(e.target.value)}
-                        placeholder="staff@edubridgeeducation.com"
-                        className="rounded-xl"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={resetPending}
-                      className="w-full min-h-[44px] h-11 bg-[#00A57E] hover:bg-[#00805F] text-white rounded-xl font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      {resetPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Sending...</span>
-                        </>
-                      ) : (
-                        'Send Reset Link'
-                      )}
-                    </button>
-                  </form>
-                </DialogContent>
-              </Dialog>
+              <ResetPasswordDialog loginEmailInputId="email" />
             </div>
 
             <div className="relative">
