@@ -31,7 +31,9 @@ import { formatWorkedHours } from '@/lib/attendance/utils'
 export interface TodayAttendanceData {
   todayStr: string
   isPunchedIn: boolean
-  lastPunch?: { at: string; kind: string; id: string } | null
+  isPendingApproval?: boolean
+  openSessionFromEarlierDay?: boolean
+  lastPunch?: { at: string; kind: string; id: string; status?: string } | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   todayPunches?: any[]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -184,10 +186,20 @@ export function HomePunchCard({ initialData, compact = false }: HomePunchCardPro
           setPunching(false)
 
           if (!res.success) {
-            // If staff allows field punch and outside geofence, prompt for note
-            if (data?.settings?.allow_field_punch && !note) {
+            const errLower = (res.error || '').toLowerCase()
+            // Only prompt for a field-punch note when the rejection is actually due to being outside the geofence
+            const isGeofenceRejection =
+              errLower.includes('outside') ||
+              errLower.includes('geofence') ||
+              errLower.includes('note')
+            if (data?.settings?.allow_field_punch && !note && isGeofenceRejection) {
               setFieldPunchModalOpen(true)
               return
+            }
+
+            // If local UI state was out of sync with an open/closed session, immediately refresh status
+            if (errLower.includes('active punch-in session')) {
+              fetchStatus()
             }
 
             setErrorMsg(res.error || 'Failed to record punch.')
@@ -341,14 +353,29 @@ export function HomePunchCard({ initialData, compact = false }: HomePunchCardPro
 
         {/* Live Session Counter */}
         {isPunchedIn && (
-          <div className="my-3 py-2 px-3 rounded-xl bg-[#E6F6F2]/60 border border-[#CCEDE5] flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#00805F]">
-              <span className="w-2 h-2 rounded-full bg-[#00A57E] animate-ping" />
-              <span>Session Active:</span>
+          <div className="my-3 space-y-2">
+            <div className="py-2 px-3 rounded-xl bg-[#E6F6F2]/60 border border-[#CCEDE5] flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#00805F]">
+                <span className="w-2 h-2 rounded-full bg-[#00A57E] animate-ping" />
+                <span>
+                  {data?.openSessionFromEarlierDay
+                    ? 'Open Session (Earlier Day):'
+                    : data?.isPendingApproval
+                      ? 'Field Session (Pending Approval):'
+                      : 'Session Active:'}
+                </span>
+              </div>
+              <span className="text-sm font-bold font-mono text-[#00805F] tabular-nums">
+                {formatLiveTimer(elapsedSeconds)}
+              </span>
             </div>
-            <span className="text-sm font-bold font-mono text-[#00805F] tabular-nums">
-              {formatLiveTimer(elapsedSeconds)}
-            </span>
+            {(data?.openSessionFromEarlierDay || data?.isPendingApproval) && (
+              <div className="py-2 px-3 rounded-xl bg-[#FFF8EB] border border-[#F3DDB0] text-[11px] text-[#7A5212]">
+                {data?.openSessionFromEarlierDay
+                  ? 'You have an unclosed punch-in from an earlier day. Please punch out to close it before starting a new shift.'
+                  : 'Your field punch-in is awaiting admin approval. You can still punch out when your shift ends.'}
+              </div>
+            )}
           </div>
         )}
 

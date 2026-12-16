@@ -103,7 +103,7 @@ export async function getTodayAttendanceStatusAction() {
     // Dubai is UTC+4, so Dubai midnight is 20:00 UTC the previous day; use a safe 48h window to cover any TZ edge
     const sinceIso = new Date(Date.now() - 48 * 3600 * 1000).toISOString()
 
-    const [{ data: settings }, { data: punches }, { data: dayRecord }] = await Promise.all([
+    const [{ data: settings }, { data: punches }, { data: dayRecord }, { data: latestPunch }] = await Promise.all([
       supabase
         .from('staff_attendance_settings')
         .select('*, office:offices(*)')
@@ -121,6 +121,17 @@ export async function getTodayAttendanceStatusAction() {
         .eq('user_id', user.id)
         .eq('date', todayStr)
         .maybeSingle(),
+      // Match the Postgres punch() RPC: check the latest accepted OR pending_approval punch across all days
+      supabase
+        .from('attendance_punches')
+        .select('id, user_id, kind, at, status, distance_m, inside_geofence, flags, note')
+        .eq('user_id', user.id)
+        .in('status', ['accepted', 'pending_approval'])
+        .order('at', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ])
 
     // Filter today's punches in Dubai timezone
@@ -130,17 +141,20 @@ export async function getTodayAttendanceStatusAction() {
       return punchDubaiDate === todayStr
     })
 
-    // Calculate current status & session
-    const acceptedPunches = todayPunches.filter((p) => p.status === 'accepted')
-    const lastAccepted = acceptedPunches.length > 0 ? acceptedPunches[acceptedPunches.length - 1] : null
-    const isPunchedIn = lastAccepted?.kind === 'in'
+    const isPunchedIn = latestPunch?.kind === 'in'
+    const isPendingApproval = isPunchedIn && latestPunch?.status === 'pending_approval'
+    const openSessionFromEarlierDay = Boolean(
+      isPunchedIn && latestPunch?.at && getDubaiDateString(new Date(latestPunch.at)) !== todayStr
+    )
 
     return {
       success: true,
       data: {
         todayStr,
         isPunchedIn,
-        lastPunch: lastAccepted,
+        isPendingApproval,
+        openSessionFromEarlierDay,
+        lastPunch: latestPunch,
         todayPunches,
         dayRecord,
         settings,
