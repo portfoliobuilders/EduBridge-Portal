@@ -259,7 +259,7 @@ export async function updateStaffAction(formData: FormData): Promise<ActionResul
       .upsert({
         user_id: data.userId,
         office_id: officeId || null,
-        shift_start: shiftStart || '09:00:00',
+        shift_start: shiftStart || '10:00:00',
         shift_end: shiftEnd || '18:00:00',
         grace_minutes: graceMinutes ?? 15,
         attendance_required: attendanceRequired ?? true,

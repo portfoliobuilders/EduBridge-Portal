@@ -56,7 +56,7 @@ export default async function SettingsPage() {
     support_access_enabled: settings?.support_access_enabled ?? false,
     celebrations_enabled: settings?.celebrations_enabled ?? false,
     celebration_emails_enabled: settings?.celebration_emails_enabled ?? true,
-    attendance_default_weekly_off: settings?.attendance_default_weekly_off ?? [5],
+    attendance_default_weekly_off: settings?.attendance_default_weekly_off ?? [0, 6],
   }
 
   // Fetch holidays for the Work Calendar card
