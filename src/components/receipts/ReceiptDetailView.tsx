@@ -220,7 +220,7 @@ export function ReceiptDetailView({
       )}
 
       {/* High-Fidelity Paper Receipt Voucher (A5 Ratio) */}
-      <div className="relative bg-white border border-[#E4E7E7] rounded-xl p-8 shadow-md overflow-hidden print:shadow-none print:border-none print:p-0">
+      <div className="relative bg-white border border-[#E4E7E7] rounded-xl p-8 shadow-md overflow-hidden print:shadow-none print:border-none print:rounded-none print:p-0 print:break-inside-avoid">
         {/* Diagonal VOID Watermark */}
         {isVoid && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 select-none">

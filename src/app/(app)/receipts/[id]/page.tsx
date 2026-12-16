@@ -106,7 +106,7 @@ export default async function ReceiptDetailPage({
   const enrollment = payment.enrollment
 
   return (
-    <div className="py-2 space-y-3">
+    <div className="py-2 space-y-3 print:py-0 print:space-y-0">
       <Breadcrumbs
         items={[
           { label: 'Candidates', href: '/candidates' },

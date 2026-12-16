@@ -141,11 +141,11 @@ export function AppShell({
   ]
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F6F6]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F6F6] print:block print:min-h-0 print:bg-white">
       <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
 
       {/* Desktop Left Sidebar (>= 1024px) */}
-      <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-[#E4E7E7] shrink-0 fixed inset-y-0 z-30">
+      <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-[#E4E7E7] shrink-0 fixed inset-y-0 z-30 print:hidden!">
         <CelebrantTopStrip celebration={selfCelebration} />
 
         {/* Logo & Notification Bell */}
@@ -290,11 +290,13 @@ export function AppShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
-        <CelebrantTopStrip celebration={selfCelebration} />
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen print:block print:min-h-0 print:pl-0!">
+        <div className="print:hidden">
+          <CelebrantTopStrip celebration={selfCelebration} />
+        </div>
 
         {/* Mobile Top Header (< 1024px): Logo + Notifications + Search */}
-        <header className="lg:hidden h-16 bg-white border-b border-[#E4E7E7] px-[max(1rem,env(safe-area-inset-left))] flex items-center justify-between sticky top-0 z-20">
+        <header className="lg:hidden print:hidden! h-16 bg-white border-b border-[#E4E7E7] px-[max(1rem,env(safe-area-inset-left))] flex items-center justify-between sticky top-0 z-20">
           <Link href="/" className="inline-flex items-center">
             <Image
               src="/brand/edubridge-logo-color.svg"
@@ -321,20 +323,24 @@ export function AppShell({
         </header>
 
         {/* Global Celebration Banner for colleagues */}
-        <CelebrationBanner celebrations={enrichedCelebrations} />
+        <div className="print:hidden">
+          <CelebrationBanner celebrations={enrichedCelebrations} />
+        </div>
 
         {/* Page Children (mobile padded for bottom nav + FAB) */}
         {/* Live team sales pop-ups ("kill feed"), on every page */}
-        <SalesFeedToasts userId={profile.id} />
+        <div className="print:hidden">
+          <SalesFeedToasts userId={profile.id} />
+        </div>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8 print:p-0! print:max-w-none">
           {/* Listener mounted on every page (install prompt fires once per load); card shows on Home only */}
           <InstallAppCard visible={pathname === '/'} />
           {children}
         </main>
 
         {/* Mobile Bottom Navigation (< 1024px): 2 + FAB + 2 Layout */}
-        <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E4E7E7] z-30 pb-[env(safe-area-inset-bottom)] h-[calc(4rem+env(safe-area-inset-bottom))] box-border flex items-center justify-around px-[max(0.5rem,env(safe-area-inset-left))]">
+        <nav className="lg:hidden print:hidden! fixed bottom-0 inset-x-0 bg-white border-t border-[#E4E7E7] z-30 pb-[env(safe-area-inset-bottom)] h-[calc(4rem+env(safe-area-inset-bottom))] box-border flex items-center justify-around px-[max(0.5rem,env(safe-area-inset-left))]">
           {/* 1. Home */}
           <Link
             href="/"

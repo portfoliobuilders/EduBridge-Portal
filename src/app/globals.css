@@ -95,3 +95,26 @@ h1, h2, h3, .font-display {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Print ────────────────────────────────────────────────────────────────
+   App chrome (sidebar, headers, bottom nav, banners) is hidden with print:
+   utilities in AppShell; these rules make the document itself print cleanly. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  /* Keep brand fills (green total panel, black title bar) instead of letting the browser drop them. */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Transient UI never belongs on paper. */
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}
