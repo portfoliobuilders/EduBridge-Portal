@@ -45,6 +45,7 @@ import { CelebrantTopStrip } from '@/components/celebrations/CelebrantTopStrip'
 import { CelebrationBanner } from '@/components/celebrations/CelebrationBanner'
 import type { CelebrationPerson } from '@/components/celebrations/actions'
 import { cn } from '@/lib/utils'
+import { activeNavHref } from './active-nav'
 import type { Profile } from '@/lib/auth'
 
 export function AppShell({
@@ -139,6 +140,10 @@ export function AppShell({
     { href: '/payslips', label: 'Payslips', icon: Wallet },
     ...(isAdminOrAbove ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
   ]
+  const activeDesktopHref = activeNavHref(
+    pathname,
+    desktopNavItems.map((i) => i.href)
+  )
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F6F6] print:block print:min-h-0 print:bg-white">
@@ -184,15 +189,13 @@ export function AppShell({
         <nav className="flex-1 overflow-y-auto px-3 space-y-1 py-1">
           {desktopNavItems.map((item) => {
             const Icon = item.icon
-            const isActive =
-              item.href === '/'
-                ? pathname === '/'
-                : pathname.startsWith(item.href)
+            const isActive = item.href === activeDesktopHref
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors',
                   isActive
