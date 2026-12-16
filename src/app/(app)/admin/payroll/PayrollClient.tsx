@@ -37,10 +37,20 @@ export interface PayrollTotals {
   blocked_count: number
 }
 
+function formatGapDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return iso
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'UTC',
+  })
+}
+
 const primaryBtn =
-  'min-h-[44px] px-4 rounded-xl bg-[#00A57E] hover:bg-[#00805F] text-white text-sm font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed transition-colors'
+  'min-h-[44px] px-4 rounded-xl bg-[#00A57E] hover:bg-[#00805F] text-white text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed transition-colors'
 const ghostBtn =
-  'min-h-[44px] px-4 rounded-xl border border-[#E4E7E7] bg-white text-sm font-medium text-[#0A0A0A] hover:bg-[#F5F6F6] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
+  'min-h-[44px] px-4 rounded-xl border border-[#E4E7E7] bg-white text-sm font-medium text-[#0A0A0A] hover:bg-[#F5F6F6] inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
 
 type Result = { success: boolean; error?: string }
 
@@ -75,80 +85,82 @@ export function PayrollClient(props: {
 
   return (
     <div className="space-y-5">
-      {/* Controls */}
-      <div className="bg-white rounded-2xl border border-[#E4E7E7] p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:items-end">
-        <div className="sm:w-56">
-          <Label htmlFor="payroll-month" className="text-xs font-medium">
-            Month
-          </Label>
-          <Input
-            id="payroll-month"
-            type="month"
-            value={month}
-            max={maxMonth}
-            onChange={(e) => e.target.value && router.push(`/admin/payroll?month=${e.target.value}`)}
-            className="h-11 rounded-xl border-[#E4E7E7] mt-1.5"
-          />
+      {/* Controls + Status */}
+      <div className="bg-white rounded-2xl border border-[#E4E7E7] p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+          <div className="sm:w-56">
+            <Label htmlFor="payroll-month" className="text-xs font-semibold text-[#0A0A0A]">
+              Payroll Month
+            </Label>
+            <Input
+              id="payroll-month"
+              type="month"
+              value={month}
+              max={maxMonth}
+              onChange={(e) => e.target.value && router.push(`/admin/payroll?month=${e.target.value}`)}
+              className="h-11 rounded-xl border-[#E4E7E7] mt-1.5"
+            />
+          </div>
+          <div className="flex flex-wrap sm:flex-nowrap gap-2 sm:ml-auto">
+            {!finalised && (
+              <button
+                type="button"
+                className={primaryBtn}
+                disabled={pending}
+                onClick={() => go(() => generatePayrollAction(month), run ? 'Payroll recalculated' : 'Payroll calculated')}
+              >
+                {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Calculator className="h-4 w-4" aria-hidden />}
+                {run ? 'Recalculate' : 'Calculate payroll'}
+              </button>
+            )}
+            {isOwner && run && !finalised && (
+              <button
+                type="button"
+                className={ghostBtn}
+                disabled={pending || blocked > 0 || lines.length === 0}
+                onClick={() => setConfirmOpen(true)}
+                title={blocked > 0 ? 'Resolve attendance gaps first' : undefined}
+              >
+                <Lock className="h-4 w-4" aria-hidden />
+                Finalise
+              </button>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 sm:ml-auto">
-          {!finalised && (
-            <button
-              type="button"
-              className={primaryBtn}
-              disabled={pending}
-              onClick={() => go(() => generatePayrollAction(month), run ? 'Payroll recalculated' : 'Payroll calculated')}
-            >
-              {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Calculator className="h-4 w-4" aria-hidden />}
-              {run ? 'Recalculate' : 'Calculate payroll'}
-            </button>
-          )}
-          {isOwner && run && !finalised && (
-            <button
-              type="button"
-              className={ghostBtn}
-              disabled={pending || blocked > 0 || lines.length === 0}
-              onClick={() => setConfirmOpen(true)}
-              title={blocked > 0 ? 'Resolve attendance gaps first' : undefined}
-            >
-              <Lock className="h-4 w-4" aria-hidden />
-              Finalise
-            </button>
-          )}
-        </div>
-      </div>
 
-      {/* Status line */}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span
-          className={[
-            'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold',
-            finalised
-              ? 'bg-[#E6F6F2] text-[#00805F]'
-              : run
-                ? 'bg-[#FFF8EB] text-[#B7791F]'
-                : 'bg-[#F5F6F6] text-[#6B7272]',
-          ].join(' ')}
-        >
-          {finalised && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />}
-          {finalised ? 'Finalised' : run ? 'Draft' : 'Not calculated yet'}
-        </span>
-        <span className="text-[#6B7272]">{formatPayrollMonth(month)}</span>
-        <span className="text-[#6B7272]">·</span>
-        <span className="text-[#6B7272]">
-          {props.latesPerHalfDay > 0
-            ? `Every ${props.latesPerHalfDay} late arrivals = half-day cut`
-            : 'Late arrivals are not deducted'}
-        </span>
-        {isOwner && (
-          <button
-            type="button"
-            onClick={() => setLatesOpen(true)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#00A57E] hover:text-[#00805F] min-h-[44px] px-1 cursor-pointer"
+        {/* Integrated Status Bar */}
+        <div className="mt-4 pt-3 border-t border-[#F0F2F2] flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <span
+            className={[
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold',
+              finalised
+                ? 'bg-[#E6F6F2] text-[#00805F]'
+                : run
+                  ? 'bg-[#FFF8EB] text-[#B7791F]'
+                  : 'bg-[#F5F6F6] text-[#6B7272]',
+            ].join(' ')}
           >
-            <Settings2 className="h-3.5 w-3.5" aria-hidden />
-            Change
-          </button>
-        )}
+            {finalised && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />}
+            {finalised ? 'Finalised' : run ? 'Draft' : 'Not calculated yet'}
+          </span>
+          <span className="font-medium text-[#0A0A0A]">{formatPayrollMonth(month)}</span>
+          <span className="text-[#E4E7E7]">•</span>
+          <span className="text-[#6B7272]">
+            {props.latesPerHalfDay > 0
+              ? `Every ${props.latesPerHalfDay} late arrivals = half-day cut`
+              : 'Late arrivals are not deducted'}
+          </span>
+          {isOwner && (
+            <button
+              type="button"
+              onClick={() => setLatesOpen(true)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#00A57E] hover:text-[#00805F] px-2 py-1 rounded-lg hover:bg-[#E6F6F2]/60 transition-colors cursor-pointer"
+            >
+              <Settings2 className="h-3.5 w-3.5" aria-hidden />
+              Change rule
+            </button>
+          )}
+        </div>
       </div>
 
       {blocked > 0 && !finalised && (
@@ -199,34 +211,53 @@ export function PayrollClient(props: {
           const gaps = l.unresolved_days > 0 && !l.override_unresolved
           return (
             <details key={l.id} className="group bg-white rounded-2xl border border-[#E4E7E7] shadow-xs">
-              <summary className="flex items-center justify-between gap-3 min-h-[60px] px-4 sm:px-5 py-3 cursor-pointer list-none">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0A0A0A] truncate">{names[l.user_id] ?? 'Unnamed'}</p>
-                  <p className="text-xs text-[#6B7272] tabular-nums">
-                    {Number(l.deduction_days) > 0 ? `${l.deduction_days} day cut` : 'Full attendance'}
-                    {Number(l.commission) > 0 ? ` · ${formatMoney(l.commission)} commission` : ''}
-                  </p>
+              <summary className="flex items-center justify-between gap-3 min-h-[64px] px-4 sm:px-5 py-3.5 cursor-pointer list-none hover:bg-[#FAFAFA] rounded-2xl transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-[#E6F6F2] text-[#00805F] font-bold text-xs flex items-center justify-center shrink-0">
+                    {(names[l.user_id]?.trim()?.[0] || 'U').toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#0A0A0A] truncate">{names[l.user_id] ?? 'Unnamed'}</p>
+                    <p className="text-xs text-[#6B7272] tabular-nums">
+                      {Number(l.deduction_days) > 0 ? `${l.deduction_days} day cut` : 'Full attendance'}
+                      {Number(l.commission) > 0 ? ` · ${formatMoney(l.commission)} commission` : ''}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                   {gaps && (
-                    <span className="rounded-full bg-[#FFF8EB] text-[#B7791F] text-[11px] font-semibold px-2 py-0.5">
-                      Gaps
+                    <span className="rounded-full bg-[#FFF8EB] border border-[#F3DDB0] text-[#B7791F] text-[11px] font-semibold px-2.5 py-0.5">
+                      {l.unresolved_days} {l.unresolved_days === 1 ? 'gap' : 'gaps'}
                     </span>
                   )}
-                  <span className="text-sm font-semibold tabular-nums">{formatMoney(l.net_pay)}</span>
+                  <span className="text-sm font-semibold tabular-nums text-[#0A0A0A]">{formatMoney(l.net_pay)}</span>
                   <ChevronDown className="h-4 w-4 text-[#6B7272] transition-transform group-open:rotate-180" aria-hidden />
                 </div>
               </summary>
 
               <div className="px-4 sm:px-5 pb-4 border-t border-[#E4E7E7] space-y-3">
                 {gaps && (
-                  <div className="mt-3 rounded-xl bg-[#FFF8EB] p-3 text-sm text-[#7A5212] space-y-2">
-                    <p>No attendance recorded on: {l.unresolved_dates.join(', ')}</p>
+                  <div className="mt-3 rounded-xl bg-[#FFF8EB] border border-[#F3DDB0] p-3.5 text-sm text-[#7A5212] space-y-3">
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#9C6514]">
+                        No attendance recorded ({l.unresolved_dates.length} {l.unresolved_dates.length === 1 ? 'day' : 'days'})
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {l.unresolved_dates.map((d) => (
+                          <span
+                            key={d}
+                            className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/80 border border-[#F3DDB0] text-[11px] font-medium text-[#7A5212] tabular-nums"
+                          >
+                            {formatGapDate(d)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                     {isOwner && !finalised && (
                       <div className="flex flex-col sm:flex-row gap-2">
                         <Input
-                          placeholder="Reason to treat these days as paid"
-                          className="h-11 rounded-xl border-[#E4E7E7] bg-white"
+                          placeholder="Reason to treat these days as paid (min 3 chars)"
+                          className="h-11 rounded-xl border-[#E4E7E7] bg-white flex-1"
                           value={reason[l.id] ?? ''}
                           onChange={(e) => setReason({ ...reason, [l.id]: e.target.value })}
                         />
