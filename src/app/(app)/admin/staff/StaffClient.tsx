@@ -15,6 +15,7 @@ import {
   Briefcase,
   Layers,
   Loader2,
+  Archive,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -59,6 +60,7 @@ export interface StaffMember {
   reports_to_name: string | null
   employee_id?: string | null
   joining_date?: string | null
+  archived_at?: string | null
   admin_scope: 'team' | 'company' | string
   is_support: boolean
   is_sales_team?: boolean
@@ -89,7 +91,7 @@ export function StaffClient({
   const [roleFilter, setRoleFilter] = useState<'all' | 'super_admin' | 'admin' | 'staff'>('all')
   const [salesFilter, setSalesFilter] = useState<'all' | 'sales' | 'non_sales'>('all')
   const [jobTitleFilter, setJobTitleFilter] = useState<string>('all')
-  const [activeTab, setActiveTab] = useState<'all' | 'team'>('all')
+  const [activeTab, setActiveTab] = useState<'all' | 'team' | 'archived'>('all')
 
   // Sheet state: mode can be 'invite' or 'edit'
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -127,8 +129,15 @@ export function StaffClient({
       s.full_name.toLowerCase().includes(search.toLowerCase()) ||
       s.email.toLowerCase().includes(search.toLowerCase()) ||
       (s.phone && s.phone.includes(search)) ||
+      (s.employee_id && s.employee_id.toLowerCase().includes(search.toLowerCase())) ||
       (s.job_title && s.job_title.toLowerCase().includes(search.toLowerCase()))
     if (!matchesSearch) return false
+
+    if (activeTab === 'archived') {
+      if (s.is_active) return false
+    } else {
+      if (!s.is_active) return false
+    }
 
     if (roleFilter !== 'all') {
       const normalizedRole = s.role === 'owner' ? 'super_admin' : s.role
@@ -150,7 +159,11 @@ export function StaffClient({
     return true
   })
 
-  const myTeamCount = staffList.filter((s) => s.reports_to === currentUserId || s.id === currentUserId).length
+  const activeCount = staffList.filter((s) => s.is_active).length
+  const myTeamCount = staffList.filter(
+    (s) => s.is_active && (s.reports_to === currentUserId || s.id === currentUserId)
+  ).length
+  const archivedCount = staffList.filter((s) => !s.is_active).length
 
   const handleOpenInvite = () => {
     setEditingMember(null)
@@ -291,8 +304,8 @@ export function StaffClient({
 
   return (
     <div className="space-y-6">
-      {/* View Tabs: All Staff vs My Team */}
-      <div className="flex items-center gap-2 border-b border-border pb-3">
+      {/* View Tabs: All Staff vs My Team vs Archived */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('all')}
@@ -302,7 +315,7 @@ export function StaffClient({
             }`}
         >
           <Users className="w-4 h-4" />
-          All Staff ({staffList.length})
+          All Staff ({activeCount})
         </button>
         <button
           type="button"
@@ -314,6 +327,17 @@ export function StaffClient({
         >
           <Network className="w-4 h-4" />
           My Team ({myTeamCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('archived')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${activeTab === 'archived'
+            ? 'bg-primary text-white shadow-xs'
+            : 'text-muted-foreground hover:text-foreground hover:bg-neutral-100'
+            }`}
+        >
+          <Archive className="w-4 h-4" />
+          Archived ({archivedCount})
         </button>
       </div>
 
@@ -688,11 +712,16 @@ export function StaffClient({
                     </Label>
                     <Input
                       id="staff-employee-id"
-                      placeholder="e.g. EB-014"
+                      placeholder={editingMember ? 'e.g. EB-014' : 'Auto-generated (e.g. EB-014)'}
                       value={formEmployeeId}
                       onChange={(e) => setFormEmployeeId(e.target.value)}
                       className="rounded-xl h-10 text-xs"
                     />
+                    {!editingMember && (
+                      <p className="text-[10px] text-muted-foreground">
+                        Leave blank to auto-assign the next continuous ID.
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="staff-joining-date" className="text-xs font-semibold">

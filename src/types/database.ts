@@ -1606,6 +1606,7 @@ export type Database = {
       profiles: {
         Row: {
           admin_scope: string
+          archived_at: string | null
           avatar_url: string | null
           celebrate_anniversary: boolean
           celebrate_birthday: boolean
@@ -1630,6 +1631,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_scope?: string
+          archived_at?: string | null
           avatar_url?: string | null
           celebrate_anniversary?: boolean
           celebrate_birthday?: boolean
@@ -1653,6 +1655,7 @@ export type Database = {
         }
         Update: {
           admin_scope?: string
+          archived_at?: string | null
           avatar_url?: string | null
           celebrate_anniversary?: boolean
           celebrate_birthday?: boolean
@@ -3409,6 +3412,7 @@ export type Database = {
         }
         Returns: {
           admin_scope: string
+          archived_at: string | null
           avatar_url: string | null
           celebrate_anniversary: boolean
           celebrate_birthday: boolean

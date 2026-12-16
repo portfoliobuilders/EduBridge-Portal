@@ -46,11 +46,14 @@ export default async function StaffManagementPage() {
       .order('sort_order', { ascending: true }),
     supabase
       .from('profiles')
-      .select('id, employee_id, joining_date'),
+      .select('id, employee_id, joining_date, archived_at'),
   ])
 
   const hrMap = new Map(
-    (hrFieldsData ?? []).map((p) => [p.id, { employee_id: p.employee_id, joining_date: p.joining_date }])
+    (hrFieldsData ?? []).map((p) => [
+      p.id,
+      { employee_id: p.employee_id, joining_date: p.joining_date, archived_at: p.archived_at },
+    ])
   )
 
   const typedStaff = (staffData ?? []) as unknown as StaffRow[]
@@ -67,6 +70,7 @@ export default async function StaffManagementPage() {
       reports_to_name: s.reports_to_name ?? null,
       employee_id: hr?.employee_id ?? null,
       joining_date: hr?.joining_date ?? null,
+      archived_at: hr?.archived_at ?? null,
       admin_scope: (s.admin_scope as 'team' | 'company') ?? 'team',
     is_support: Boolean(s.is_support),
     is_sales_team: Boolean(s.is_sales_team),

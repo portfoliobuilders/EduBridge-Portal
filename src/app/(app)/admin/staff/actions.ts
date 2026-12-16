@@ -367,7 +367,11 @@ export async function toggleStaffActiveAction(
 
   const { error } = await supabase
     .from('profiles')
-    .update({ is_active: isActive })
+    .update({
+      is_active: isActive,
+      archived_at: isActive ? null : new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', userId)
 
   if (error) {
