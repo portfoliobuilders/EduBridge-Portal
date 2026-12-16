@@ -3,6 +3,7 @@ import React from 'react'
 import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import {
   StudentDetailClient,
   type EnrollmentDetail,
@@ -342,7 +343,14 @@ export default async function StudentDetailPage({ params }: StudentPageProps) {
   }
 
   return (
-    <StudentDetailClient
+    <div className="space-y-4">
+      <Breadcrumbs
+        items={[
+          { label: 'Candidates', href: '/candidates' },
+          { label: studentData.full_name },
+        ]}
+      />
+      <StudentDetailClient
       student={studentData}
       addresses={(rawAddresses as StudentAddress[]) || []}
       enrollments={enrollments}
@@ -360,7 +368,8 @@ export default async function StudentDetailPage({ params }: StudentPageProps) {
       currentUserId={user.id}
       isOwner={isOwner}
       settings={settingsData}
-      appUrl={appUrl}
-    />
+        appUrl={appUrl}
+      />
+    </div>
   )
 }

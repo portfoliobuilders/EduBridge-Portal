@@ -6,7 +6,6 @@ export const metadata: Metadata = {
   title: 'Admin Console',
 }
 import { PageHeader } from '@/components/PageHeader'
-import { AdminNav } from '@/components/admin/AdminNav'
 import { BookOpen, UserCog, Settings as SettingsIcon, FileSpreadsheet, Clock, Wallet } from 'lucide-react'
 import Link from 'next/link'
 
@@ -23,7 +22,6 @@ export default async function AdminPage() {
         subtitle="Master catalogs, staff permissions, and company settings (Owner Only)"
       />
 
-      <AdminNav />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         <Link

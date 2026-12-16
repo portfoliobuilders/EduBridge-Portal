@@ -5,6 +5,7 @@ import QRCode from 'qrcode'
 import { createClient } from '@/lib/supabase/server'
 import { requireUser } from '@/lib/auth'
 import { ReceiptDetailView } from '@/components/receipts/ReceiptDetailView'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 
@@ -105,7 +106,14 @@ export default async function ReceiptDetailPage({
   const enrollment = payment.enrollment
 
   return (
-    <div className="py-2">
+    <div className="py-2 space-y-3">
+      <Breadcrumbs
+        items={[
+          { label: 'Candidates', href: '/candidates' },
+          { label: student.full_name, href: `/candidates/${student.id}` },
+          { label: `Receipt ${payment.receipt_no}` },
+        ]}
+      />
       <ReceiptDetailView
         payment={{
           id: payment.id,

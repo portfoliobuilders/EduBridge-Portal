@@ -1,9 +1,8 @@
 import React from 'react'
-import Link from 'next/link'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import {
-  ArrowLeft,
   BadgeCheck,
   Phone,
 } from 'lucide-react'
@@ -82,16 +81,13 @@ export default async function AdminStaffDetailPage({ params }: AdminStaffDetailP
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Back link */}
-      <div>
-        <Link
-          href="/admin/staff"
-          className="inline-flex items-center text-xs font-semibold text-[#00A57E] hover:text-[#00805F] transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-          Back to Staff Management
-        </Link>
-      </div>
+      <Breadcrumbs
+        items={[
+          { label: 'Admin', href: '/admin' },
+          { label: 'Staff', href: '/admin/staff' },
+          { label: staff.full_name || 'Staff member' },
+        ]}
+      />
 
       {/* Staff Header Card */}
       <div className="bg-white rounded-2xl border border-[#E4E7E7] p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">

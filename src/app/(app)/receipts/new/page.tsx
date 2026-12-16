@@ -1,6 +1,7 @@
 import React from 'react'
 import type { Metadata } from 'next'
 import { PageHeader } from '@/components/PageHeader'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import { PaymentForm, PreselectedEnrollment } from '@/components/receipts/PaymentForm'
 import { createClient } from '@/lib/supabase/server'
 import { requireUser } from '@/lib/auth'
@@ -140,6 +141,18 @@ export default async function NewReceiptPage({
 
   return (
     <div className="max-w-[1200px] mx-auto w-full space-y-6 pb-20 lg:pb-10">
+      {initialEnrollment && (
+        <Breadcrumbs
+          items={[
+            { label: 'Candidates', href: '/candidates' },
+            {
+              label: initialEnrollment.studentName || 'Candidate',
+              href: `/candidates/${initialEnrollment.studentId}`,
+            },
+            { label: 'Record payment' },
+          ]}
+        />
+      )}
       <PageHeader
         title="Record Payment"
         subtitle="Issue an official gapless receipt voucher for candidate fee payment"

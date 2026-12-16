@@ -2,7 +2,7 @@ import React from 'react'
 import { notFound } from 'next/navigation'
 import { requireAdminOrAbove } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { Breadcrumbs } from '@/components/admin/Breadcrumbs'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import { CoursesClient, type CourseItem } from './CoursesClient'
 import { Badge } from '@/components/ui/badge'
 

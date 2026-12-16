@@ -2,10 +2,8 @@
 
 import React, { useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
-  ArrowLeft,
   FileText,
   Ban,
   CheckCircle2,
@@ -152,13 +150,6 @@ export function ReceiptDetailView({
         isNew && "ring-2 ring-[#00A57E] ring-offset-2"
       )}>
         <div className="flex items-center gap-3">
-          <Link
-            href={`/candidates/${student.id}`}
-            className="inline-flex items-center justify-center rounded-md border border-[#E4E7E7] bg-white px-3 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground"
-          >
-            <ArrowLeft className="h-4 w-4 mr-1.5" />
-            Back to Candidate
-          </Link>
           <div className="flex items-center gap-2">
             <span className="font-semibold text-lg text-[#0A0A0A]">
               {payment.receipt_no}

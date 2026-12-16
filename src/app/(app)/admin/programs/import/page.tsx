@@ -1,7 +1,7 @@
 import React from 'react'
 import { requireAdminOrAbove } from '@/lib/auth'
 import { PageHeader } from '@/components/PageHeader'
-import { Breadcrumbs } from '@/components/admin/Breadcrumbs'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import { BulkImportClient } from './BulkImportClient'
 
 export const dynamic = 'force-dynamic'

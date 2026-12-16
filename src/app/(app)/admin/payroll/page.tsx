@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { requireAdminOrAbove } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/PageHeader'
-import { AdminNav } from '@/components/admin/AdminNav'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import type { PayrollLine, PayrollRun } from '@/lib/payroll/types'
 import { currentDubaiMonth, monthSchema, monthToDate } from '@/lib/payroll/schemas'
 import { PayrollClient, type PayrollTotals } from './PayrollClient'
@@ -58,11 +58,11 @@ export default async function PayrollPage({
 
   return (
     <div className="space-y-6">
+      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Payroll' }]} />
       <PageHeader
         title="Payroll"
         subtitle="Monthly salary = base − attendance deduction + commission (+ adjustments for earlier months)"
       />
-      <AdminNav />
       <PayrollClient
         month={month}
         maxMonth={currentDubaiMonth()}

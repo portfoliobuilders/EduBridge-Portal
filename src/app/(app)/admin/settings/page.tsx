@@ -7,8 +7,7 @@ export const metadata: Metadata = {
 }
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/PageHeader'
-import { AdminNav } from '@/components/admin/AdminNav'
-import { Breadcrumbs } from '@/components/admin/Breadcrumbs'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import { SettingsClient, type CompanySettingsData } from './SettingsClient'
 
 export const dynamic = 'force-dynamic'
@@ -70,7 +69,7 @@ export default async function SettingsPage() {
       <Breadcrumbs
         items={[
           { label: 'Admin', href: '/admin' },
-          { label: 'Company Settings' },
+          { label: 'Settings' },
         ]}
       />
 
@@ -79,7 +78,6 @@ export default async function SettingsPage() {
         subtitle="Manage business identity, letterhead branding, numbering prefixes, VAT rate, work calendar, and messaging templates"
       />
 
-      <AdminNav />
 
       <SettingsClient
         initialSettings={initialSettings}

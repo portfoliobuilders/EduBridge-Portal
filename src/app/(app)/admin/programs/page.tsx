@@ -7,8 +7,7 @@ export const metadata: Metadata = {
 }
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/PageHeader'
-import { AdminNav } from '@/components/admin/AdminNav'
-import { Breadcrumbs } from '@/components/admin/Breadcrumbs'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import { UniversitiesClient, type UniversityItem } from './UniversitiesClient'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -66,7 +65,6 @@ export default async function ProgramsPage() {
         </Link>
       </div>
 
-      <AdminNav />
 
       <UniversitiesClient initialUniversities={formattedUniversities} />
     </div>

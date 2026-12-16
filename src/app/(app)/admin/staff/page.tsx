@@ -7,8 +7,7 @@ export const metadata: Metadata = {
 }
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/PageHeader'
-import { AdminNav } from '@/components/admin/AdminNav'
-import { Breadcrumbs } from '@/components/admin/Breadcrumbs'
+import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
 import { StaffClient, type StaffMember, type JobTitleOption } from './StaffClient'
 
 export const dynamic = 'force-dynamic'
@@ -74,7 +73,7 @@ export default async function StaffManagementPage() {
       <Breadcrumbs
         items={[
           { label: 'Admin', href: '/admin' },
-          { label: 'Staff Management' },
+          { label: 'Staff' },
         ]}
       />
 
@@ -83,7 +82,6 @@ export default async function StaffManagementPage() {
         subtitle="Manage team members, roles, reporting lines, and monitor monthly collections"
       />
 
-      <AdminNav />
 
       <StaffClient
         initialStaff={staffList}
