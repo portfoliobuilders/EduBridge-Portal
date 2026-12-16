@@ -37,31 +37,45 @@ export default async function StaffManagementPage() {
   // Fetch staff list via get_staff_list RPC (automatically scoped in SQL)
   const { data: staffData } = await supabase.rpc('get_staff_list')
 
-  // Fetch active job titles
-  const { data: jobTitlesData } = await supabase
-    .from('job_titles')
-    .select('id, name')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
+  // Fetch active job titles and HR fields (employee_id, joining_date)
+  const [{ data: jobTitlesData }, { data: hrFieldsData }] = await Promise.all([
+    supabase
+      .from('job_titles')
+      .select('id, name')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true }),
+    supabase
+      .from('profiles')
+      .select('id, employee_id, joining_date'),
+  ])
+
+  const hrMap = new Map(
+    (hrFieldsData ?? []).map((p) => [p.id, { employee_id: p.employee_id, joining_date: p.joining_date }])
+  )
 
   const typedStaff = (staffData ?? []) as unknown as StaffRow[]
-  const staffList: StaffMember[] = typedStaff.map((s) => ({
-    id: s.id,
-    full_name: s.full_name,
-    email: s.email,
-    phone: s.phone,
-    role: s.role === 'owner' ? 'super_admin' : s.role,
-    job_title: s.job_title ?? null,
-    reports_to: s.reports_to ?? null,
-    reports_to_name: s.reports_to_name ?? null,
-    admin_scope: (s.admin_scope as 'team' | 'company') ?? 'team',
+  const staffList: StaffMember[] = typedStaff.map((s) => {
+    const hr = hrMap.get(s.id)
+    return {
+      id: s.id,
+      full_name: s.full_name,
+      email: s.email,
+      phone: s.phone,
+      role: s.role === 'owner' ? 'super_admin' : s.role,
+      job_title: s.job_title ?? null,
+      reports_to: s.reports_to ?? null,
+      reports_to_name: s.reports_to_name ?? null,
+      employee_id: hr?.employee_id ?? null,
+      joining_date: hr?.joining_date ?? null,
+      admin_scope: (s.admin_scope as 'team' | 'company') ?? 'team',
     is_support: Boolean(s.is_support),
     is_sales_team: Boolean(s.is_sales_team),
     is_active: s.is_active,
     last_sign_in_at: s.last_sign_in_at,
     created_at: s.created_at,
     collections_this_month: Number(s.collections_this_month ?? 0),
-  }))
+  }
+  })
 
   const jobTitles: JobTitleOption[] = (jobTitlesData ?? []).map((jt) => ({
     id: jt.id,

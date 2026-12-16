@@ -56,6 +56,8 @@ export async function inviteStaffAction(formData: FormData): Promise<ActionResul
     admin_scope: (formData.get('admin_scope') as 'team' | 'company') ?? 'team',
     is_support: formData.get('is_support') === 'true',
     is_sales_team: formData.get('is_sales_team') === 'true',
+    employee_id: formData.get('employee_id') ? String(formData.get('employee_id')) : null,
+    joining_date: formData.get('joining_date') ? String(formData.get('joining_date')) : null,
   }
 
   const parsed = addStaffSchema.safeParse(raw)
@@ -63,7 +65,7 @@ export async function inviteStaffAction(formData: FormData): Promise<ActionResul
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' }
   }
 
-  const { name, email, phone, role, job_title, reports_to, admin_scope, is_support, is_sales_team } = parsed.data
+  const { name, email, phone, role, job_title, reports_to, admin_scope, is_support, is_sales_team, employee_id, joining_date } = parsed.data
 
   // Permission check: Admins cannot create Super Admins or Admins
   if (callerProfile.role === 'admin') {
@@ -147,6 +149,8 @@ export async function inviteStaffAction(formData: FormData): Promise<ActionResul
       admin_scope: role === 'admin' ? admin_scope : 'team',
       is_support: Boolean(is_support),
       is_sales_team: Boolean(is_sales_team),
+      employee_id: employee_id || null,
+      joining_date: joining_date || null,
       is_active: true,
       updated_at: new Date().toISOString(),
     })

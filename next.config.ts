@@ -45,6 +45,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "bhbgkhyewxaacqnjltwr.supabase.co",
+        pathname: "/storage/v1/object/**",
+      },
+    ],
+  },
   allowedDevOrigins: [
     "localhost",
     "127.0.0.1",

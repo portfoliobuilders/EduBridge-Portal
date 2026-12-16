@@ -21,6 +21,7 @@ export interface StaffProfileFull {
   employee_id?: string | null
   joining_date?: string | null
   avatar_url?: string | null
+  gender?: string | null
   celebrate_birthday: boolean
   celebrate_anniversary: boolean
   email_digest_enabled: boolean
@@ -36,6 +37,7 @@ export interface StaffProfileFull {
 
 const updateProfileSchema = z.object({
   display_name: z.string().trim().max(100).optional().nullable(),
+  gender: z.enum(['male', 'female', 'other']).optional().nullable(),
   phone: z.string().trim().optional().nullable(),
   personal_email: z.string().trim().email('Invalid personal email').optional().nullable().or(z.literal('')),
   dob: z.string().optional().nullable().or(z.literal('')),
@@ -98,6 +100,7 @@ export async function updateMyProfileAction(formData: FormData): Promise<{
     const { user } = await requireUser()
     const raw = {
       display_name: formData.get('display_name') ? String(formData.get('display_name')) : null,
+      gender: formData.get('gender') ? String(formData.get('gender')) : null,
       phone: formData.get('phone') ? String(formData.get('phone')) : null,
       personal_email: formData.get('personal_email') ? String(formData.get('personal_email')) : null,
       dob: formData.get('dob') ? String(formData.get('dob')) : null,
@@ -134,6 +137,7 @@ export async function updateMyProfileAction(formData: FormData): Promise<{
       .from('profiles')
       .update({
         display_name: parsed.data.display_name || null,
+        gender: parsed.data.gender || null,
         phone: formattedPhone || null,
         updated_at: new Date().toISOString(),
       })

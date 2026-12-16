@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/dialog'
 import { GlobalSearchDialog } from '@/components/GlobalSearchDialog'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { UserAvatar } from '@/components/UserAvatar'
 import { InstallAppCard } from '@/components/pwa/InstallAppCard'
 import { SalesFeedToasts } from '@/components/sales-feed/SalesFeed'
 import { HomePunchCard } from '@/components/attendance/HomePunchCard'
@@ -240,18 +241,14 @@ export function AppShell({
                 }`}
                 title="Your profile & preferences"
               >
-                <div className="w-9 h-9 rounded-full bg-[#00A57E] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden relative ring-2 ring-[#E6F6F2]">
-                  {profile.avatar_url ? (
-                    <Image
-                      src={profile.avatar_url}
-                      alt={profile.full_name}
-                      width={36}
-                      height={36}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    profile.full_name[0]
-                  )}
+                <div className="relative shrink-0">
+                  <UserAvatar
+                    name={profile.full_name}
+                    avatarUrl={profile.avatar_url}
+                    gender={profile.gender}
+                    size={36}
+                    className="ring-2 ring-[#E6F6F2] text-xs"
+                  />
                   {selfCelebration && (
                     <span
                       className="absolute -bottom-0.5 -right-0.5 text-[10px]"
@@ -336,7 +333,7 @@ export function AppShell({
           <SalesFeedToasts userId={profile.id} />
         </div>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8 print:p-0! print:max-w-none">
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8 print:p-0! print:max-w-none">
           {/* Listener mounted on every page (install prompt fires once per load); card shows on Home only */}
           <InstallAppCard visible={pathname === '/'} />
           {children}

@@ -1614,6 +1614,7 @@ export type Database = {
           email_digest_enabled: boolean
           employee_id: string | null
           full_name: string
+          gender: string | null
           id: string
           is_active: boolean
           is_sales_team: boolean
@@ -1637,6 +1638,7 @@ export type Database = {
           email_digest_enabled?: boolean
           employee_id?: string | null
           full_name: string
+          gender?: string | null
           id: string
           is_active?: boolean
           is_sales_team?: boolean
@@ -1659,6 +1661,7 @@ export type Database = {
           email_digest_enabled?: boolean
           employee_id?: string | null
           full_name?: string
+          gender?: string | null
           id?: string
           is_active?: boolean
           is_sales_team?: boolean
@@ -3414,6 +3417,7 @@ export type Database = {
           email_digest_enabled: boolean
           employee_id: string | null
           full_name: string
+          gender: string | null
           id: string
           is_active: boolean
           is_sales_team: boolean
