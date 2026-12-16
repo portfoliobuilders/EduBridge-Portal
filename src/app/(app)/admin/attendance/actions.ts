@@ -432,19 +432,27 @@ export async function saveHolidayAction(data: { id?: string; date: string; name:
         .eq('id', data.id)
       if (error) return { success: false, error: error.message }
     } else {
-      const { error } = await supabase.from('holidays').insert({
-        date: data.date,
-        name: data.name,
-        office_id: data.office_id || null,
-        half_day: Boolean(data.half_day),
-        created_by: user?.id,
-      })
+      const { data: inserted, error } = await supabase
+        .from('holidays')
+        .insert({
+          date: data.date,
+          name: data.name,
+          office_id: data.office_id || null,
+          half_day: Boolean(data.half_day),
+          created_by: user?.id,
+        })
+        .select('id')
+        .single()
       if (error) return { success: false, error: error.message }
+      revalidatePath('/admin/attendance')
+      revalidatePath('/admin/settings')
+      // Return the real id so the client can delete the row without a reload.
+      return { success: true, id: inserted.id as string }
     }
 
     revalidatePath('/admin/attendance')
     revalidatePath('/admin/settings')
-    return { success: true }
+    return { success: true, id: data.id }
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : 'Failed to save holiday' }
   }

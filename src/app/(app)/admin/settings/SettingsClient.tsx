@@ -36,6 +36,8 @@ import {
 import { updateCompanySettingsAction, uploadLogoAction } from './actions'
 import { saveHolidayAction, deleteHolidayAction } from '@/app/(app)/admin/attendance/actions'
 import { toast } from 'sonner'
+import { ImportHolidaysDialog } from './ImportHolidaysDialog'
+import { defaultPresetYear } from '@/lib/holidays-csv'
 import Link from 'next/link'
 
 export interface HolidayItem {
@@ -109,8 +111,8 @@ export function SettingsClient({
   // Import UAE Holidays state
   const [showImportModal, setShowImportModal] = useState(false)
   const [importYear, setImportYear] = useState('2026')
-  const [importText, setImportText] = useState('')
-  const [importing, setImporting] = useState(false)
+  // Bumped on every open so the dialog starts fresh (year + drafts).
+  const [importSession, setImportSession] = useState(0)
 
   // Logo upload state
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -149,7 +151,7 @@ export function SettingsClient({
         [
           ...prev,
           {
-            id: `h-${Date.now()}`,
+            id: res.id ?? `h-${Date.now()}`,
             date: newHolidayDate,
             name: newHolidayName.trim(),
             half_day: newHolidayHalfDay,
@@ -176,91 +178,15 @@ export function SettingsClient({
     }
   }
 
-  const handleOpenImportModal = (year: string) => {
-    setImportYear(year)
-    const uae2026 = [
-      `2026-01-01, New Year's Day`,
-      `2026-03-20, Eid al-Fitr (Day 1)`,
-      `2026-03-21, Eid al-Fitr (Day 2)`,
-      `2026-03-22, Eid al-Fitr (Day 3)`,
-      `2026-05-26, Arafat Day`,
-      `2026-05-27, Eid al-Adha (Day 1)`,
-      `2026-05-28, Eid al-Adha (Day 2)`,
-      `2026-05-29, Eid al-Adha (Day 3)`,
-      `2026-06-16, Islamic New Year`,
-      `2026-08-25, Prophet Muhammad's Birthday`,
-      `2026-12-01, Commemoration Day`,
-      `2026-12-02, UAE National Day`,
-      `2026-12-03, UAE National Day Holiday`,
-    ].join('\n')
-
-    const uae2027 = [
-      `2027-01-01, New Year's Day`,
-      `2027-03-09, Eid al-Fitr (Day 1)`,
-      `2027-03-10, Eid al-Fitr (Day 2)`,
-      `2027-03-11, Eid al-Fitr (Day 3)`,
-      `2027-05-16, Arafat Day`,
-      `2027-05-17, Eid al-Adha (Day 1)`,
-      `2027-05-18, Eid al-Adha (Day 2)`,
-      `2027-05-19, Eid al-Adha (Day 3)`,
-      `2027-06-06, Islamic New Year`,
-      `2027-08-15, Prophet Muhammad's Birthday`,
-      `2027-12-01, Commemoration Day`,
-      `2027-12-02, UAE National Day`,
-      `2027-12-03, UAE National Day Holiday`,
-    ].join('\n')
-
-    setImportText(year === '2027' ? uae2027 : uae2026)
+  const handleOpenImportModal = () => {
+    const todayDubai = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
+    setImportYear(defaultPresetYear(todayDubai))
+    setImportSession((n) => n + 1)
     setShowImportModal(true)
   }
 
-  const handleProcessImport = async () => {
-    const lines = importText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean)
-    if (lines.length === 0) {
-      toast.error('No valid holiday entries provided')
-      return
-    }
-
-    setImporting(true)
-    let addedCount = 0
-    const newItems: HolidayItem[] = []
-
-    for (const line of lines) {
-      const parts = line.split(',')
-      if (parts.length >= 2) {
-        const date = parts[0].trim()
-        const name = parts.slice(1).join(',').trim()
-        const isHalf = line.toLowerCase().includes('half')
-        if (/^\d{4}-\d{2}-\d{2}$/.test(date) && name) {
-          const res = await saveHolidayAction({
-            date,
-            name,
-            half_day: isHalf,
-          })
-          if (res.success) {
-            addedCount++
-            newItems.push({
-              id: `imported-${Date.now()}-${Math.random()}`,
-              date,
-              name,
-              half_day: isHalf,
-            })
-          }
-        }
-      }
-    }
-
-    setImporting(false)
-    if (addedCount > 0) {
-      toast.success(`Successfully imported ${addedCount} holiday(s)`)
-      setHolidays((prev) => [...prev, ...newItems].sort((a, b) => a.date.localeCompare(b.date)))
-      setShowImportModal(false)
-    } else {
-      toast.error('Failed to import holidays. Ensure format: YYYY-MM-DD, Holiday Name')
-    }
+  const handleHolidaysImported = (items: HolidayItem[]) => {
+    setHolidays((prev) => [...prev, ...items].sort((a, b) => a.date.localeCompare(b.date)))
   }
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1385,7 +1311,7 @@ export function SettingsClient({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => handleOpenImportModal('2026')}
+                    onClick={handleOpenImportModal}
                     className="rounded-xl text-xs h-9 gap-1.5"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-primary" />
@@ -1523,63 +1449,14 @@ export function SettingsClient({
       </Dialog>
 
       {/* Import UAE Holidays Dialog */}
-      <Dialog open={showImportModal} onOpenChange={setShowImportModal}>
-        <DialogContent className="sm:max-w-[540px] rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Import UAE Public Holidays</DialogTitle>
-            <DialogDescription className="text-xs">
-              Pre-filled with official UAE public holidays. You can edit, paste, or adjust dates in CSV format (YYYY-MM-DD, Holiday Name).
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="flex items-center gap-2">
-              <Label className="text-xs font-semibold">Select Year:</Label>
-              <div className="flex items-center gap-1">
-                {['2026', '2027'].map((yr) => (
-                  <Button
-                    key={yr}
-                    type="button"
-                    variant={importYear === yr ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => handleOpenImportModal(yr)}
-                    className="h-8 rounded-lg text-xs"
-                  >
-                    {yr}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Holidays List (CSV format)</Label>
-              <Textarea
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                rows={9}
-                className="font-mono text-xs rounded-xl"
-                placeholder="2026-01-01, New Year's Day&#10;2026-12-02, UAE National Day"
-              />
-            </div>
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowImportModal(false)}
-              className="rounded-xl text-xs h-10"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handleProcessImport}
-              disabled={importing}
-              className="rounded-xl text-xs h-10 font-semibold"
-            >
-              {importing ? 'Importing...' : 'Import Holidays'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ImportHolidaysDialog
+        key={importSession}
+        open={showImportModal}
+        onOpenChange={setShowImportModal}
+        initialYear={importYear}
+        existingHolidays={holidays}
+        onImported={handleHolidaysImported}
+      />
 
       {/* Save Button Bar */}
       <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
