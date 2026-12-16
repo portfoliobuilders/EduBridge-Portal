@@ -134,6 +134,8 @@ export function OfficeDialog({ open, onOpenChange, office, onSaved }: OfficeDial
               latitude={lat}
               longitude={lng}
               radiusMeters={radiusM}
+              address={address}
+              onAddressResolved={setAddress}
               onChange={(coords) => {
                 setLat(coords.lat)
                 setLng(coords.lng)

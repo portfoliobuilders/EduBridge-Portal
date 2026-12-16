@@ -1,284 +1,299 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { MapPin, Navigation, ZoomIn, ZoomOut } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { AlertTriangle, Loader2, MapPin, Navigation, Search, ZoomIn, ZoomOut } from 'lucide-react'
 // Bundled, not fetched from a CDN: the site CSP (style-src 'self') blocks external stylesheets.
 import 'leaflet/dist/leaflet.css'
+import { cn } from '@/lib/utils'
+import {
+  describeGeocodeError,
+  geocodeAddress,
+  hasGoogleMapsKey,
+  onGoogleMapsAuthFailure,
+  reverseGeocode,
+} from '@/lib/maps/google-maps'
+import {
+  createGoogleOfficeMap,
+  createLeafletOfficeMap,
+  type OfficeMapHandle,
+} from './office-map-engines'
+
+type Provider = 'google' | 'osm'
 
 interface OfficeMapPickerProps {
   latitude: number
   longitude: number
   radiusMeters: number
   onChange: (coords: { lat: number; lng: number; radiusM: number }) => void
+  /** Current "Physical Address" text — used by "Find on map". */
+  address?: string
+  /** Called with Google's street address after a search or when the pin moves and the address is empty. */
+  onAddressResolved?: (address: string) => void
 }
+
+const GPS_ERROR = 'Location needs a secure (https) connection and permission. Allow location in your browser and try again.'
 
 export function OfficeMapPicker({
   latitude,
   longitude,
   radiusMeters,
   onChange,
+  address = '',
+  onAddressResolved,
 }: OfficeMapPickerProps) {
-  const mapContainerRef = useRef<HTMLDivElement>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mapInstanceRef = useRef<any>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const markerRef = useRef<any>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const circleRef = useRef<any>(null)
+  // One container per engine. Google's map can't be destroyed and keeps touching its DOM,
+  // so after a fallback its container is hidden, never emptied or reused.
+  const googleRef = useRef<HTMLDivElement>(null)
+  const osmRef = useRef<HTMLDivElement>(null)
+  const handleRef = useRef<OfficeMapHandle | null>(null)
+  /** Last position the map itself produced, so the sync effect doesn't re-pan after every tap. */
+  const lastPicked = useRef<{ lat: number; lng: number } | null>(null)
 
+  const [provider, setProvider] = useState<Provider>(() => (hasGoogleMapsKey() ? 'google' : 'osm'))
+  const [mapReady, setMapReady] = useState(false)
+  const [fallbackReason, setFallbackReason] = useState<string | null>(null)
   const [locating, setLocating] = useState(false)
-  // Handlers are bound once at map creation; read the latest radius through a ref.
-  const radiusRef = useRef(radiusMeters)
+  const [searching, setSearching] = useState(false)
+  const [notice, setNotice] = useState<{ tone: 'error' | 'info'; text: string } | null>(null)
+
+  // Latest values for handlers bound once at map creation.
+  const latest = useRef({ radiusMeters, address, onChange, onAddressResolved })
   useEffect(() => {
-    radiusRef.current = radiusMeters
-  }, [radiusMeters])
-  const [geoError, setGeoError] = useState<string | null>(null)
+    latest.current = { radiusMeters, address, onChange, onAddressResolved }
+  }, [radiusMeters, address, onChange, onAddressResolved])
 
+  const fallBackToOsm = (reason: string) => {
+    setFallbackReason(reason)
+    setProvider('osm')
+  }
+
+  /** Pin moved by the user → report coords; if no address typed yet, suggest Google's. */
+  const handlePick = (lat: number, lng: number) => {
+    const { onChange: report, radiusMeters: r } = latest.current
+    lastPicked.current = { lat, lng }
+    report({ lat, lng, radiusM: r })
+    void fillAddressIfEmpty(lat, lng)
+  }
+
+  async function fillAddressIfEmpty(lat: number, lng: number) {
+    const { address: current, onAddressResolved: fill } = latest.current
+    if (provider !== 'google' || !fill || current.trim()) return
+    const found = await reverseGeocode(lat, lng)
+    if (found && !latest.current.address.trim()) fill(found)
+  }
+
+  // Create the map for the active provider.
   useEffect(() => {
-    // Dynamic import of Leaflet on client side
-    let isMounted = true
-    let resizeObserver: ResizeObserver | null = null
+    const el = provider === 'google' ? googleRef.current : osmRef.current
+    if (!el) return
+    let cancelled = false
+    setMapReady(false)
 
-    async function initMap() {
-      if (!mapContainerRef.current || mapInstanceRef.current) return
-
-      const L = await import('leaflet')
-
-      if (!isMounted || !mapContainerRef.current) return
-
-      // Default to EduBridge office if coordinates invalid
-      const initialLat = latitude || 25.276987
-      const initialLng = longitude || 55.334587
-
-      const map = L.map(mapContainerRef.current, {
-        center: [initialLat, initialLng],
-        zoom: 16,
-        zoomControl: false,
+    const create = provider === 'google' ? createGoogleOfficeMap : createLeafletOfficeMap
+    create(el, {
+      lat: latitude || 25.276987,
+      lng: longitude || 55.334587,
+      radius: latest.current.radiusMeters,
+      onPick: handlePick,
+    })
+      .then((handle) => {
+        if (cancelled) return handle.destroy()
+        handleRef.current = handle
+        setMapReady(true)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        if (provider === 'google') {
+          fallBackToOsm(err instanceof Error ? err.message : 'Google Maps failed to load')
+        } else {
+          setNotice({ tone: 'error', text: 'The map could not load. You can still save the office.' })
+        }
       })
 
-      // Single host (OSM no longer recommends a/b/c subdomains); must match img-src in next.config.ts.
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19,
-      }).addTo(map)
-
-      // Brand green circle for geofence
-      const circle = L.circle([initialLat, initialLng], {
-        radius: radiusMeters,
-        color: '#00A57E',
-        fillColor: '#00A57E',
-        fillOpacity: 0.15,
-        weight: 2,
-      }).addTo(map)
-
-      // Custom pulse pin or default marker
-      const customIcon = L.divIcon({
-        className: 'custom-map-pin',
-        html: `<div style="
-          background-color: #00A57E;
-          width: 24px;
-          height: 24px;
-          border-radius: 50%;
-          border: 3px solid #ffffff;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        ">
-          <div style="background-color: #ffffff; width: 6px; height: 6px; border-radius: 50%;"></div>
-        </div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-      })
-
-      const marker = L.marker([initialLat, initialLng], {
-        draggable: true,
-        icon: customIcon,
-      }).addTo(map)
-
-      marker.on('dragend', () => {
-        const pos = marker.getLatLng()
-        circle.setLatLng(pos)
-        onChange({
-          lat: parseFloat(pos.lat.toFixed(7)),
-          lng: parseFloat(pos.lng.toFixed(7)),
-          radiusM: radiusRef.current,
-        })
-      })
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      map.on('click', (e: any) => {
-        marker.setLatLng(e.latlng)
-        circle.setLatLng(e.latlng)
-        onChange({
-          lat: parseFloat(e.latlng.lat.toFixed(7)),
-          lng: parseFloat(e.latlng.lng.toFixed(7)),
-          radiusM: radiusRef.current,
-        })
-      })
-
-      mapInstanceRef.current = map
-      markerRef.current = marker
-      circleRef.current = circle
-
-      // The map is created while the dialog is still animating open (size 0),
-      // which leaves Leaflet with a broken single-tile layout. Re-measure
-      // whenever the container's size changes.
-      resizeObserver = new ResizeObserver(() => map.invalidateSize())
-      resizeObserver.observe(mapContainerRef.current)
-    }
-
-    initMap()
+    const unsubscribe =
+      provider === 'google'
+        ? onGoogleMapsAuthFailure(() =>
+            fallBackToOsm('Google rejected the API key (check it is enabled for Maps JavaScript API and allowed for this website).')
+          )
+        : () => {}
 
     return () => {
-      isMounted = false
-      resizeObserver?.disconnect()
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove()
-        mapInstanceRef.current = null
-      }
+      cancelled = true
+      unsubscribe()
+      handleRef.current?.destroy()
+      handleRef.current = null
     }
+    // Recreate only when the provider changes; position/radius sync below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [provider])
 
-  // Sync radius changes to Leaflet circle
   useEffect(() => {
-    if (circleRef.current) {
-      circleRef.current.setRadius(radiusMeters)
-    }
-  }, [radiusMeters])
+    handleRef.current?.setRadius(radiusMeters)
+  }, [radiusMeters, mapReady])
 
-  // Sync prop coordinates if changed externally
   useEffect(() => {
-    if (markerRef.current && circleRef.current && mapInstanceRef.current) {
-      const cur = markerRef.current.getLatLng()
-      if (Math.abs(cur.lat - latitude) > 0.00001 || Math.abs(cur.lng - longitude) > 0.00001) {
-        markerRef.current.setLatLng([latitude, longitude])
-        circleRef.current.setLatLng([latitude, longitude])
-        mapInstanceRef.current.panTo([latitude, longitude])
-      }
-    }
-  }, [latitude, longitude])
+    const p = lastPicked.current
+    if (p && Math.abs(p.lat - latitude) < 1e-7 && Math.abs(p.lng - longitude) < 1e-7) return
+    handleRef.current?.setPosition(latitude, longitude)
+  }, [latitude, longitude, mapReady])
 
   const handleUseCurrentLocation = () => {
-    if (typeof window !== 'undefined' && (!window.isSecureContext || !navigator.geolocation)) {
-      setLocating(false)
-      setGeoError('Location needs a secure (https) connection or permission. Use the app link, or allow location.')
+    if (!window.isSecureContext || !navigator.geolocation) {
+      setNotice({ tone: 'error', text: GPS_ERROR })
       return
     }
-
     setLocating(true)
-    setGeoError(null)
-
-    let settled = false
-    const timeoutGuard = setTimeout(() => {
-      if (settled) return
-      settled = true
-      setLocating(false)
-      setGeoError('Location needs a secure (https) connection or permission. Use the app link, or allow location.')
-    }, 10500)
-
+    setNotice(null)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        if (settled) return
-        settled = true
-        clearTimeout(timeoutGuard)
         setLocating(false)
         const lat = parseFloat(pos.coords.latitude.toFixed(7))
         const lng = parseFloat(pos.coords.longitude.toFixed(7))
-
-        if (markerRef.current && circleRef.current && mapInstanceRef.current) {
-          markerRef.current.setLatLng([lat, lng])
-          circleRef.current.setLatLng([lat, lng])
-          mapInstanceRef.current.setView([lat, lng], 17)
+        handleRef.current?.setPosition(lat, lng, 17)
+        handlePick(lat, lng)
+        if (pos.coords.accuracy > 100) {
+          setNotice({
+            tone: 'info',
+            text: `Your device located you to within ${Math.round(pos.coords.accuracy)} m. Drag the pin onto the exact building.`,
+          })
         }
-
-        onChange({
-          lat,
-          lng,
-          radiusM: radiusMeters,
-        })
       },
       (err) => {
-        if (settled) return
-        settled = true
-        clearTimeout(timeoutGuard)
         setLocating(false)
-        setGeoError(`Location failed: ${err.message}`)
+        setNotice({ tone: 'error', text: err.code === err.PERMISSION_DENIED ? GPS_ERROR : `Location failed: ${err.message}` })
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     )
   }
 
-  const handleZoomIn = () => {
-    mapInstanceRef.current?.zoomIn()
+  const handleFindAddress = async () => {
+    const query = address.trim()
+    if (!query) {
+      setNotice({ tone: 'info', text: 'Type the office address above first, then tap “Find on map”.' })
+      return
+    }
+    setSearching(true)
+    setNotice(null)
+    try {
+      const hit = await geocodeAddress(query)
+      if (!hit) {
+        setNotice({ tone: 'info', text: 'No match for that address. Add the area or city, or drag the pin instead.' })
+        return
+      }
+      handleRef.current?.setPosition(hit.lat, hit.lng, 17)
+      lastPicked.current = { lat: hit.lat, lng: hit.lng }
+      latest.current.onChange({ lat: hit.lat, lng: hit.lng, radiusM: latest.current.radiusMeters })
+      setNotice({ tone: 'info', text: `Found: ${hit.formattedAddress}. Drag the pin if the entrance is elsewhere.` })
+    } catch (err) {
+      setNotice({ tone: 'error', text: describeGeocodeError(err) })
+    } finally {
+      setSearching(false)
+    }
   }
 
-  const handleZoomOut = () => {
-    mapInstanceRef.current?.zoomOut()
-  }
+  const actionBtn =
+    'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-1'
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-[#00A57E]" />
-          Click or drag pin to position office geofence center
-        </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleUseCurrentLocation}
-          disabled={locating}
-          className="h-8 text-xs font-medium gap-1.5 text-[#00A57E] hover:text-[#00805F] hover:bg-[#E6F6F2] border-[#00A57E]/30"
-        >
-          <Navigation className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
-          {locating ? 'Acquiring GPS...' : 'Use my current location'}
-        </Button>
+      {/* Actions */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-1.5 text-xs text-[#6B7272]">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#00A57E]" aria-hidden />
+          Tap the map or drag the pin to set the office centre
+        </p>
+        <div className={cn('grid gap-2', provider === 'google' ? 'grid-cols-2' : 'grid-cols-1', 'sm:flex')}>
+          {provider === 'google' && (
+            <button
+              type="button"
+              onClick={handleFindAddress}
+              disabled={searching || !mapReady}
+              className={cn(actionBtn, 'border-[#E4E7E7] bg-white text-[#0A0A0A] hover:bg-[#F5F6F6]')}
+            >
+              {searching ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Search className="h-4 w-4" aria-hidden />}
+              Find on map
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleUseCurrentLocation}
+            disabled={locating || !mapReady}
+            className={cn(actionBtn, 'border-[#00A57E]/30 text-[#00805F] hover:bg-[#E6F6F2]')}
+          >
+            {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Navigation className="h-4 w-4" aria-hidden />}
+            {locating ? 'Locating…' : 'Use my location'}
+          </button>
+        </div>
       </div>
 
-      {geoError && (
-        <p className="text-xs text-red-600 bg-red-50 p-2 rounded-lg border border-red-200">
-          {geoError}
+      {notice && (
+        <p
+          role={notice.tone === 'error' ? 'alert' : 'status'}
+          className={cn(
+            'rounded-lg border p-2.5 text-xs leading-relaxed',
+            notice.tone === 'error'
+              ? 'border-[#C53030]/30 bg-[#C53030]/5 text-[#C53030]'
+              : 'border-[#CCEDE5] bg-[#E6F6F2] text-[#00805F]'
+          )}
+        >
+          {notice.text}
         </p>
       )}
 
-      <div className="relative w-full h-[320px] rounded-xl overflow-hidden border border-[#E4E7E7] shadow-inner bg-[#F5F6F6]">
-        <div ref={mapContainerRef} className="w-full h-full z-0" />
+      {fallbackReason && (
+        <p className="flex items-start gap-2 rounded-lg border border-[#B7791F]/30 bg-[#B7791F]/10 p-2.5 text-xs leading-relaxed text-[#8A5A14]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            Google Maps is unavailable, so this map uses OpenStreetMap and address search is off. {fallbackReason}
+          </span>
+        </p>
+      )}
 
-        {/* Custom Zoom Controls */}
-        <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-1 shadow-md rounded-lg overflow-hidden border border-[#E4E7E7] bg-white">
-          <button
-            type="button"
-            onClick={handleZoomIn}
-            className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 text-gray-700 transition"
-            title="Zoom In"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-          <div className="h-px bg-gray-200" />
-          <button
-            type="button"
-            onClick={handleZoomOut}
-            className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 text-gray-700 transition"
-            title="Zoom Out"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
+      {/* Map */}
+      <div className="relative h-[300px] w-full overflow-hidden rounded-xl border border-[#E4E7E7] bg-[#F5F6F6] sm:h-[340px]">
+        <div ref={googleRef} className={cn('z-0 h-full w-full', provider !== 'google' && 'hidden')} />
+        <div ref={osmRef} className={cn('z-0 h-full w-full', provider !== 'osm' && 'hidden')} />
+
+        {!mapReady && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 text-xs text-[#6B7272]">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            Loading map…
+          </div>
+        )}
+
+        {/* Legend */}
+        <div className="pointer-events-none absolute left-3 top-3 z-[500] flex items-center gap-2 rounded-lg border border-[#E4E7E7] bg-white/95 px-3 py-1.5 text-xs font-medium text-[#0A0A0A] shadow-sm">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#00A57E]" aria-hidden />
+          <span className="tabular-nums">{radiusMeters} m geofence</span>
         </div>
 
-        {/* Geofence Legend Overlay */}
-        <div className="absolute top-3 left-3 z-10 bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-[#E4E7E7] shadow-sm text-xs font-medium text-gray-800 flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#00A57E]" />
-          <span>Radius: {radiusMeters}m geofence</span>
+        {/* Zoom (44px targets) */}
+        <div className="absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden rounded-xl border border-[#E4E7E7] bg-white shadow-md">
+          <button
+            type="button"
+            onClick={() => handleRef.current?.zoomIn()}
+            className="flex h-11 w-11 items-center justify-center text-[#0A0A0A] hover:bg-[#F5F6F6]"
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="h-4 w-4" aria-hidden />
+          </button>
+          <div className="h-px bg-[#E4E7E7]" />
+          <button
+            type="button"
+            onClick={() => handleRef.current?.zoomOut()}
+            className="flex h-11 w-11 items-center justify-center text-[#0A0A0A] hover:bg-[#F5F6F6]"
+            aria-label="Zoom out"
+          >
+            <ZoomOut className="h-4 w-4" aria-hidden />
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground font-mono">
-        <div>Lat: {latitude.toFixed(6)}</div>
-        <div>Lng: {longitude.toFixed(6)}</div>
+      <div className="flex items-center justify-between text-xs tabular-nums text-[#6B7272]">
+        <span>
+          {latitude.toFixed(6)}, {longitude.toFixed(6)}
+        </span>
+        <span>{provider === 'google' ? 'Google Maps' : 'OpenStreetMap'}</span>
       </div>
     </div>
   )
