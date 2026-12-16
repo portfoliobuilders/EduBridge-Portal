@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -378,6 +379,8 @@ export function StatementShareActions({
             }
           />
           <DropdownMenuContent align="end" className="w-56 text-xs">
+            {/* Base UI: a GroupLabel must sit inside a Group, or opening the menu throws. */}
+            <DropdownMenuGroup>
             <DropdownMenuLabel className="text-xs text-muted-foreground">
               Statement Options
             </DropdownMenuLabel>
@@ -398,7 +401,9 @@ export function StatementShareActions({
               <span>Send via SMS</span>
             </DropdownMenuItem>
 
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuGroup>
             <DropdownMenuLabel className="text-xs text-muted-foreground flex items-center justify-between">
               <span>Public Link Security</span>
               <span
@@ -436,6 +441,7 @@ export function StatementShareActions({
               <RotateCw className="h-4 w-4 mr-2" />
               <span>Regenerate Link (Rotate)</span>
             </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
