@@ -366,18 +366,20 @@ export function CoursesClient({
 
       {/* Add / Edit Sheet */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="right" className="sm:max-w-md w-full">
+        <SheetContent side="right" className="sm:max-w-md w-full p-0 flex flex-col">
           <form onSubmit={handleSave} className="flex flex-col h-full">
-            <SheetHeader>
-              <SheetTitle>{editingCourse ? 'Edit Course' : 'Add Course'}</SheetTitle>
-              <SheetDescription>
+            <SheetHeader className="px-6 pt-6 pb-4 border-b border-border bg-[#FAFAFA]">
+              <SheetTitle className="text-base font-bold text-[#0A0A0A]">
+                {editingCourse ? 'Edit Course' : 'Add Course'}
+              </SheetTitle>
+              <SheetDescription className="text-xs text-[#6B7272]">
                 {editingCourse
                   ? `Update course details for ${universityName}.`
                   : `Add a new degree course to ${universityName}.`}
               </SheetDescription>
             </SheetHeader>
 
-            <div className="py-6 space-y-4 flex-1 overflow-y-auto">
+            <div className="px-6 py-5 space-y-4 flex-1 overflow-y-auto">
               {formError && (
                 <div className="p-3 text-xs bg-red-50 text-red-700 border border-red-200 rounded-xl">
                   {formError}
@@ -455,19 +457,19 @@ export function CoursesClient({
               </div>
             </div>
 
-            <SheetFooter className="gap-2 sm:gap-0 pt-4 border-t border-border">
+            <SheetFooter className="px-6 py-4 border-t border-border bg-[#FAFAFA] flex items-center justify-between gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setSheetOpen(false)}
-                className="rounded-xl h-10"
+                className="rounded-xl h-10 border-[#E4E7E7]"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isPending}
-                className="rounded-xl h-10 font-semibold"
+                className="rounded-xl h-10 font-semibold bg-[#00A57E] hover:bg-[#00805F] text-white"
               >
                 {isPending ? 'Saving...' : editingCourse ? 'Update Course' : 'Add Course'}
               </Button>
