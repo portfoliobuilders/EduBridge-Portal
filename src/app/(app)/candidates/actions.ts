@@ -1,5 +1,6 @@
 'use server'
 
+import { getAppUrl } from '@/lib/app-url'
 import { revalidatePath } from 'next/cache'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { createClient } from '@/lib/supabase/server'
@@ -732,8 +733,7 @@ export async function sendStatementEmailAction(params: {
       statement_prefix: settings?.statement_prefix ?? 'EB-FS',
     }
 
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL || 'https://edubridgeeducation.com'
+    const appUrl = getAppUrl()
     const publicLink = `${appUrl}/r/statement/${enrollment.share_token}`
 
     const { data: billingAddress } = await supabase

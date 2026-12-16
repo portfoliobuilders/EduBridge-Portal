@@ -1,5 +1,6 @@
 'use server'
 
+import { getAppUrl } from '@/lib/app-url'
 import { revalidatePath } from 'next/cache'
 import { renderToBuffer } from '@react-pdf/renderer'
 import QRCode from 'qrcode'
@@ -470,8 +471,7 @@ export async function sendReceiptEmailAction(params: {
         'Keep your receipt vouchers for future references.',
     }
 
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL || 'https://edubridgeeducation.com'
+    const appUrl = getAppUrl()
     const publicLink = `${appUrl}/r/${payment.share_token}`
 
     // 3. Render PDF buffer server-side

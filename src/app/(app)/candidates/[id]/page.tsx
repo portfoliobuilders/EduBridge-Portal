@@ -1,3 +1,4 @@
+import { getAppUrl } from '@/lib/app-url'
 import React from 'react'
 import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
@@ -320,7 +321,7 @@ export default async function StudentDetailPage({ params }: StudentPageProps) {
     enrollmentsList.some((e) => e.admission_staff_id === user.id) || student.created_by === user.id
   const isOwnerOrAdmissionStaff = isOwner || isAdmissionStaff
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const appUrl = getAppUrl()
 
   const studentData = {
     id: student.id,

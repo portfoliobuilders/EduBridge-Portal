@@ -1,3 +1,4 @@
+import { getAppUrl } from '@/lib/app-url'
 import React from 'react'
 import type { Metadata } from 'next'
 import { requireUser } from '@/lib/auth'
@@ -134,7 +135,7 @@ export default async function HomePage() {
     getCelebrationsTodayCached(),
   ])
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://edubridgeeducation.com'
+  const appUrl = getAppUrl()
 
   const outstandingRows = (
     ((outstandingRes.data as Record<string, unknown>)?.rows as OutstandingRecord[]) || []

@@ -1,5 +1,6 @@
 'use server'
 
+import { getAppUrl } from '@/lib/app-url'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -255,6 +256,9 @@ export async function createDocumentUploadLinkAction(params: {
 
     const days = [3, 7, 14].includes(params.expiryDays) ? params.expiryDays : 7
 
+    // Resolve before creating the link so a misconfigured deploy fails without leaving a link row behind.
+    const appUrl = getAppUrl()
+
     const { data: link, error: rpcErr } = await supabase.rpc('create_document_upload_link', {
       p_student_id: params.studentId,
       p_requested_types: params.requestedTypes,
@@ -265,7 +269,6 @@ export async function createDocumentUploadLinkAction(params: {
       return { success: false, error: rpcErr?.message || 'Failed to create document upload link.' }
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
     const fullUrl = `${appUrl}/u/${link.token}`
 
     revalidatePath(`/candidates/${params.studentId}`)
