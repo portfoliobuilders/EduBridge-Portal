@@ -32,6 +32,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
+  DialogBody,
 } from '@/components/ui/dialog'
 import { updateCompanySettingsAction, uploadLogoAction } from './actions'
 import { saveHolidayAction, deleteHolidayAction } from '@/app/(app)/admin/attendance/actions'
@@ -1388,17 +1389,18 @@ export function SettingsClient({
 
       {/* Add Holiday Dialog */}
       <Dialog open={showAddHoliday} onOpenChange={setShowAddHoliday}>
-        <DialogContent className="sm:max-w-[425px] rounded-2xl">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Add Public Holiday</DialogTitle>
             <DialogDescription className="text-xs">
               Add a single holiday to the company calendar.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <DialogBody>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Date (YYYY-MM-DD) *</Label>
+              <Label htmlFor="newHolidayDate" className="text-xs font-semibold">Date *</Label>
               <Input
+                id="newHolidayDate"
                 type="date"
                 value={newHolidayDate}
                 onChange={(e) => setNewHolidayDate(e.target.value)}
@@ -1406,15 +1408,16 @@ export function SettingsClient({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Holiday Name *</Label>
+              <Label htmlFor="newHolidayName" className="text-xs font-semibold">Holiday name *</Label>
               <Input
+                id="newHolidayName"
                 value={newHolidayName}
                 onChange={(e) => setNewHolidayName(e.target.value)}
                 placeholder="e.g. UAE National Day"
                 className="h-10 rounded-xl"
               />
             </div>
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex min-h-11 items-center gap-3">
               <input
                 type="checkbox"
                 id="halfDayCheck"
@@ -1426,8 +1429,8 @@ export function SettingsClient({
                 Half-day holiday (e.g. half-day working)
               </Label>
             </div>
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
+          </DialogBody>
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
