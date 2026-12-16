@@ -15,7 +15,7 @@ type ActionResult = { success: true } | { success: false; error: string }
 
 /**
  * Roles mirror the SQL guards in 0071_payroll.sql:
- * - salaries: public.is_super_admin() → role 'super_admin' only
+ * - salaries: public.is_super_admin() → roles 'super_admin' and 'owner'
  * - commission rules: public.payroll_can_manage() → super_admin/owner, or an
  *   admin for staff in their scope (never themselves). The RPC re-checks scope.
  */
@@ -30,7 +30,8 @@ function fail(message: string | undefined): ActionResult {
 }
 
 export async function saveSalaryAction(input: SalaryFormValues): Promise<ActionResult> {
-  if ((await callerRole()) !== 'super_admin') return fail('Only the owner can set salaries')
+  const role = await callerRole()
+  if (role !== 'super_admin' && role !== 'owner') return fail('Only the owner can set salaries')
   const parsed = salaryFormSchema.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message)
   const v = parsed.data

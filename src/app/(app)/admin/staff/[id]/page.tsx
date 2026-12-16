@@ -152,7 +152,7 @@ export default async function AdminStaffDetailPage({ params }: AdminStaffDetailP
           userId={id}
           salary={salary}
           rules={rules}
-          canEditSalary={viewer.role === 'super_admin'}
+          canEditSalary={viewer.role === 'super_admin' || viewer.role === 'owner'}
         />
       )}
     </div>

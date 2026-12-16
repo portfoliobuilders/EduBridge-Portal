@@ -193,6 +193,7 @@ export function AdminStaffEditForm({
                 <option value="staff">Staff</option>
                 <option value="admin">Admin</option>
                 <option value="super_admin">Super Admin</option>
+                {staff.role === 'owner' && <option value="owner">Owner</option>}
               </select>
             )}
           </div>

@@ -13,7 +13,9 @@ export function RoleBadge({ role, className, size = 'sm' }: RoleBadgeProps) {
   const normalized = role === 'owner' ? 'super_admin' : role
 
   const label =
-    normalized === 'super_admin'
+    role === 'owner'
+      ? 'Owner'
+      : normalized === 'super_admin'
       ? 'Super Admin'
       : normalized === 'admin'
       ? 'Admin'

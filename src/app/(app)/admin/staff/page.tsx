@@ -64,7 +64,7 @@ export default async function StaffManagementPage() {
       full_name: s.full_name,
       email: s.email,
       phone: s.phone,
-      role: s.role === 'owner' ? 'super_admin' : s.role,
+      role: s.role,
       job_title: s.job_title ?? null,
       reports_to: s.reports_to ?? null,
       reports_to_name: s.reports_to_name ?? null,

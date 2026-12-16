@@ -67,6 +67,11 @@ export async function inviteStaffAction(formData: FormData): Promise<ActionResul
 
   const { name, email, phone, role, job_title, reports_to, admin_scope, is_support, is_sales_team, employee_id, joining_date } = parsed.data
 
+  // Only the owner can create another owner.
+  if (role === 'owner' && callerProfile.role !== 'owner') {
+    return { success: false, error: 'Only the owner can assign the Owner role.' }
+  }
+
   // Permission check: Admins cannot create Super Admins or Admins
   if (callerProfile.role === 'admin') {
     if (role !== 'staff') {
@@ -143,7 +148,7 @@ export async function inviteStaffAction(formData: FormData): Promise<ActionResul
       id: inviteData.user.id,
       full_name: name,
       phone: formattedPhone,
-      role: role === 'owner' ? 'super_admin' : role,
+      role,
       job_title: job_title || null,
       reports_to: reports_to || (callerProfile.role === 'admin' ? callerUser.id : null),
       admin_scope: role === 'admin' ? admin_scope : 'team',
@@ -192,6 +197,20 @@ export async function updateStaffAction(formData: FormData): Promise<ActionResul
 
   const data = parsed.data
 
+  // Owner role: never silently remapped. Only the owner may grant or change it;
+  // anyone else saving an owner's profile leaves the role untouched.
+  const { data: target } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', data.userId)
+    .maybeSingle()
+  const callerIsOwner = callerProfile.role === 'owner'
+  if (target?.role === 'owner' && !callerIsOwner) {
+    data.role = 'owner'
+  } else if (data.role === 'owner' && target?.role !== 'owner' && !callerIsOwner) {
+    return { success: false, error: 'Only the owner can assign the Owner role.' }
+  }
+
   // Admin restrictions
   if (callerProfile.role === 'admin') {
     if (data.role !== 'staff') {
@@ -226,11 +245,12 @@ export async function updateStaffAction(formData: FormData): Promise<ActionResul
     .update({
       full_name: data.name,
       phone: formattedPhone,
-      role: data.role === 'owner' ? 'super_admin' : data.role,
+      role: data.role,
       job_title: data.job_title || null,
       reports_to: data.reports_to || null,
       admin_scope: data.role === 'admin' ? data.admin_scope : 'team',
-      is_support: callerProfile.role === 'super_admin' ? data.is_support : undefined,
+      is_support:
+        callerProfile.role === 'super_admin' || callerProfile.role === 'owner' ? data.is_support : undefined,
       is_sales_team: data.is_sales_team,
       is_active: data.is_active,
       employee_id: data.employee_id || null,
@@ -343,6 +363,11 @@ export async function toggleStaffRoleAction(
   // Only Super Admins can directly switch roles
   await requireSuperAdmin()
   const supabase = await createClient()
+
+  const { data: target } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+  if (target?.role === 'owner') {
+    return { success: false, error: "The owner's role can't be switched here." }
+  }
 
   const { error } = await supabase
     .from('profiles')
