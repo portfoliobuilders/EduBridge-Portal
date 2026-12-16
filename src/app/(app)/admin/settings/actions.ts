@@ -39,7 +39,7 @@ const companySettingsSchema = z
     celebration_emails_enabled: z.boolean().default(true),
     show_aed_to_staff: z.boolean().default(false),
     monthly_top_performer_notification: z.boolean().default(false),
-    attendance_default_weekly_off: z.array(z.number()).default([5]),
+    attendance_default_weekly_off: z.array(z.number()).default([0, 6]),
   })
   .superRefine((data, ctx) => {
     if (data.vat_enabled && (!data.trn || data.trn.trim() === '')) {

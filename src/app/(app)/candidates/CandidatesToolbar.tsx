@@ -32,12 +32,22 @@ interface CandidatesToolbarProps {
   isStaff: boolean
 }
 
+// One visual style for every filter control (search, comboboxes, toggle, sort).
+// `!bg-white` pins the fill: staging rendered the comboboxes grey (#F5F6F6, the
+// `bg-background` of Button's outline variant). Root cause not confirmed — `cn` does
+// merge these classes on main — so the override guards against it either way.
+const FILTER_CONTROL_CLASS =
+  'h-11 rounded-xl border border-[#E4E7E7] !bg-white text-sm font-medium text-[#0A0A0A] shadow-none transition-colors hover:!bg-[#F5F6F6] hover:border-[#CCEDE5] focus-visible:border-[#00A57E] focus-visible:ring-2 focus-visible:ring-[#00A57E]/25'
+
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest first' },
   { value: 'name_asc', label: 'Name A–Z' },
   { value: 'balance_desc', label: 'Balance: high to low' },
   { value: 'last_payment', label: 'Last payment' },
 ]
+
+const sortLabel = (value: unknown) =>
+  SORT_OPTIONS.find((o) => o.value === value)?.label ?? 'Newest first'
 
 export function CandidatesToolbar({
   universities,
@@ -162,7 +172,7 @@ export function CandidatesToolbar({
                 type="button"
                 onClick={() => updateUrlParams({ status: tab.id === 'all' ? null : tab.id })}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap',
+                  'flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E]',
                   isActive
                     ? 'bg-white text-[#00805F] shadow-xs'
                     : 'text-[#6B7272] hover:text-[#0A0A0A] hover:bg-white/50'
@@ -188,7 +198,7 @@ export function CandidatesToolbar({
           <button
             type="button"
             onClick={handleClearAll}
-            className="flex items-center gap-1 text-xs font-semibold text-[#00A57E] hover:text-[#00805F] px-2 py-1 rounded-lg shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1 text-xs font-semibold text-[#00805F] hover:bg-[#E6F6F2] px-3 h-9 rounded-lg shrink-0 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E]"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Clear filters
@@ -197,15 +207,16 @@ export function CandidatesToolbar({
       </div>
 
       {/* 2. Main Toolbar Row */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         {/* Search input with debouncing and clear button */}
-        <div className="relative flex-1 min-w-[240px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7272]" />
+        <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7272] pointer-events-none" aria-hidden="true" />
           <Input
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            placeholder="Search by candidate name, code, mobile, email..."
-            className="pl-9 pr-9 h-11 bg-white border-[#E4E7E7] rounded-xl text-sm focus-visible:border-[#00A57E] focus-visible:ring-2 focus-visible:ring-[#00A57E]/20"
+            placeholder="Search name, code, mobile or email…"
+            aria-label="Search candidates"
+            className={cn(FILTER_CONTROL_CLASS, 'w-full pl-10 pr-10 font-normal hover:!bg-white')}
           />
           {searchValue && (
             <button
@@ -214,7 +225,7 @@ export function CandidatesToolbar({
                 setSearchValue('')
                 updateUrlParams({ q: null })
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-[#6B7272] hover:text-[#0A0A0A] rounded"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[#6B7272] hover:text-[#0A0A0A] hover:bg-[#F5F6F6] rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E]"
               aria-label="Clear search"
             >
               <X className="w-4 h-4" />
@@ -223,9 +234,9 @@ export function CandidatesToolbar({
         </div>
 
         {/* Desktop inline controls (>=1024px) */}
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           {/* University Combobox */}
-          <div className="w-48">
+          <div className="w-44 xl:w-52">
             <Combobox
               items={universityItems}
               value={urlUni}
@@ -238,12 +249,12 @@ export function CandidatesToolbar({
               placeholder="All Universities"
               searchPlaceholder="Filter university..."
               emptyText="No university found"
-              className="h-11 rounded-xl text-xs"
+              className={cn(FILTER_CONTROL_CLASS, 'px-3.5', !urlUni && 'text-[#6B7272]')}
             />
           </div>
 
           {/* Course Combobox */}
-          <div className="w-48">
+          <div className="w-44 xl:w-52">
             <Combobox
               items={courseItems}
               value={urlCourse}
@@ -253,7 +264,7 @@ export function CandidatesToolbar({
               placeholder="All Courses"
               searchPlaceholder="Filter course..."
               emptyText="No course found"
-              className="h-11 rounded-xl text-xs"
+              className={cn(FILTER_CONTROL_CLASS, 'px-3.5', !urlCourse && 'text-[#6B7272]')}
             />
           </div>
 
@@ -261,12 +272,12 @@ export function CandidatesToolbar({
           {!isStaff && (
             <button
               type="button"
+              aria-pressed={urlMine}
               onClick={() => updateUrlParams({ mine: urlMine ? null : 'true' })}
               className={cn(
-                'h-11 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap',
-                urlMine
-                  ? 'border-[#00A57E] bg-[#E6F6F2] text-[#00805F]'
-                  : 'border-[#E4E7E7] bg-white text-[#0A0A0A] hover:bg-[#F5F6F6]'
+                FILTER_CONTROL_CLASS,
+                'px-3.5 flex items-center gap-1.5 whitespace-nowrap outline-none',
+                urlMine && 'border-[#00A57E] !bg-[#E6F6F2] text-[#00805F] hover:!bg-[#CCEDE5]'
               )}
             >
               {urlMine && <Check className="w-3.5 h-3.5 text-[#00A57E]" />}
@@ -275,17 +286,24 @@ export function CandidatesToolbar({
           )}
 
           {/* Sort dropdown */}
-          <div className="w-44">
+          <div className="w-52">
             <Select
               value={urlSort}
               onValueChange={(val) => updateUrlParams({ sort: val })}
             >
-              <SelectTrigger className="h-11 rounded-xl border-[#E4E7E7] bg-white text-xs font-medium text-[#0A0A0A]">
-                <SelectValue placeholder="Sort by" />
+              <SelectTrigger aria-label="Sort candidates" className={cn(FILTER_CONTROL_CLASS, 'px-3.5 data-[size=default]:h-11')}>
+                <SelectValue>
+                  {(v: unknown) => (
+                    <span className="truncate">
+                      <span className="text-[#6B7272] font-normal">Sort: </span>
+                      {sortLabel(v)}
+                    </span>
+                  )}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent className="bg-white border-[#E4E7E7] rounded-xl shadow-lg">
                 {SORT_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  <SelectItem key={opt.value} value={opt.value} className="text-sm">
                     {opt.label}
                   </SelectItem>
                 ))}
@@ -295,15 +313,16 @@ export function CandidatesToolbar({
         </div>
 
         {/* Mobile / Tablet Filter Button (<1024px) */}
-        <div className="flex lg:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-2 w-full sm:w-auto">
           <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
             <SheetTrigger
               render={
                 <Button
                   variant="outline"
                   className={cn(
-                    'h-11 flex-1 sm:flex-initial rounded-xl border-[#E4E7E7] bg-white text-xs font-semibold flex items-center justify-center gap-2',
-                    activeFiltersCount > 0 && 'border-[#00A57E] text-[#00805F] bg-[#E6F6F2]/30'
+                    FILTER_CONTROL_CLASS,
+                    'flex-1 sm:flex-initial px-4 flex items-center justify-center gap-2',
+                    activeFiltersCount > 0 && 'border-[#00A57E] text-[#00805F] !bg-[#E6F6F2]'
                   )}
                 />
               }
@@ -345,7 +364,7 @@ export function CandidatesToolbar({
                     placeholder="All Universities"
                     searchPlaceholder="Search university..."
                     emptyText="No university found"
-                    className="h-11 rounded-xl"
+                    className={cn(FILTER_CONTROL_CLASS, 'px-3.5', !urlUni && 'text-[#6B7272]')}
                   />
                 </div>
 
@@ -363,7 +382,7 @@ export function CandidatesToolbar({
                     placeholder="All Courses"
                     searchPlaceholder="Search course..."
                     emptyText="No course found"
-                    className="h-11 rounded-xl"
+                    className={cn(FILTER_CONTROL_CLASS, 'px-3.5', !urlCourse && 'text-[#6B7272]')}
                   />
                 </div>
 
@@ -395,8 +414,8 @@ export function CandidatesToolbar({
                     value={urlSort}
                     onValueChange={(val) => updateUrlParams({ sort: val })}
                   >
-                    <SelectTrigger className="h-11 rounded-xl border-[#E4E7E7] bg-white text-sm">
-                      <SelectValue placeholder="Sort order" />
+                    <SelectTrigger aria-label="Sort order" className={cn(FILTER_CONTROL_CLASS, 'px-3.5 data-[size=default]:h-11')}>
+                      <SelectValue>{(v: unknown) => sortLabel(v)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent className="bg-white border-[#E4E7E7] rounded-xl shadow-lg">
                       {SORT_OPTIONS.map((opt) => (
@@ -430,17 +449,17 @@ export function CandidatesToolbar({
           </Sheet>
 
           {/* Quick Sort for Mobile */}
-          <div className="w-36 sm:w-44">
+          <div className="flex-1 sm:flex-initial sm:w-48 min-w-0">
             <Select
               value={urlSort}
               onValueChange={(val) => updateUrlParams({ sort: val })}
             >
-              <SelectTrigger className="h-11 rounded-xl border-[#E4E7E7] bg-white text-xs font-medium text-[#0A0A0A]">
-                <SelectValue placeholder="Sort" />
+              <SelectTrigger aria-label="Sort candidates" className={cn(FILTER_CONTROL_CLASS, 'px-3.5 data-[size=default]:h-11')}>
+                <SelectValue>{(v: unknown) => <span className="truncate">{sortLabel(v)}</span>}</SelectValue>
               </SelectTrigger>
               <SelectContent className="bg-white border-[#E4E7E7] rounded-xl shadow-lg">
                 {SORT_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  <SelectItem key={opt.value} value={opt.value} className="text-sm">
                     {opt.label}
                   </SelectItem>
                 ))}

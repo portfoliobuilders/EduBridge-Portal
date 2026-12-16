@@ -26,7 +26,7 @@ export function AttendanceCalendar({
   yearMonth,
   days,
   holidays,
-  weeklyOff = [5],
+  weeklyOff = [0, 6],
   onMonthChange,
   onSelectDay,
 }: AttendanceCalendarProps) {

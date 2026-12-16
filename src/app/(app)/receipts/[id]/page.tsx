@@ -1,3 +1,4 @@
+import { getAppUrl } from '@/lib/app-url'
 import React from 'react'
 import { notFound } from 'next/navigation'
 import QRCode from 'qrcode'
@@ -87,8 +88,7 @@ export default async function ReceiptDetailPage({
     vat_enabled: settings?.vat_enabled !== false,
   }
 
-  const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const appUrl = getAppUrl()
 
   const qrTargetUrl = `${appUrl}/r/${payment.share_token}`
   const qrCodeDataUrl = await QRCode.toDataURL(qrTargetUrl, {

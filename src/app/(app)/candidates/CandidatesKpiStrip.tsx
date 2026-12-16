@@ -93,21 +93,21 @@ export function CandidatesKpiStrip({ kpis, activeStatus = 'all' }: CandidatesKpi
             type="button"
             onClick={() => handleCardClick(card.targetStatus)}
             className={cn(
-              'flex flex-col text-left p-4 rounded-[14px] bg-white border transition-all text-[#0A0A0A]',
+              'flex flex-col min-w-0 text-left p-4 rounded-[14px] bg-white border transition-colors text-[#0A0A0A] outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-2',
               card.isSelected
                 ? 'border-[#00A57E] ring-2 ring-[#00A57E]/15 shadow-sm'
                 : 'border-[#E4E7E7] hover:border-[#00A57E]/40 hover:shadow-xs hover:bg-[#F5F6F6]/40'
             )}
           >
-            <div className="flex items-center justify-between w-full mb-3">
-              <span className="text-xs font-semibold text-[#6B7272] tracking-wide uppercase">
+            <div className="flex items-center justify-between w-full mb-3 gap-2">
+              <span className="text-xs font-semibold text-[#6B7272] tracking-wide uppercase min-w-0 truncate pr-2">
                 {card.title}
               </span>
               <div className={cn('w-8 h-8 rounded-xl flex items-center justify-center shrink-0', card.iconBg)}>
                 <Icon className={cn('w-4 h-4', card.iconColor)} />
               </div>
             </div>
-            <div className="text-2xl font-bold text-[#0A0A0A] tabular-nums tracking-tight">
+            <div className="text-xl xl:text-2xl font-bold text-[#0A0A0A] tabular-nums tracking-tight break-words leading-tight">
               {card.value}
             </div>
             <span className="text-xs text-[#6B7272] font-medium mt-1 truncate">

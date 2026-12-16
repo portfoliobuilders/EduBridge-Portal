@@ -384,7 +384,7 @@ export function AttendanceClient({
         open={leaveModalOpen}
         onOpenChange={setLeaveModalOpen}
         onSubmitted={() => reloadData()}
-        weeklyOff={data.settings?.weekly_off ?? [5]}
+        weeklyOff={data.settings?.weekly_off ?? [0, 6]}
         holidays={data.holidays ?? []}
       />
 

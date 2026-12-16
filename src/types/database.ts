@@ -2448,6 +2448,19 @@ export type Database = {
       get_link_documents_stats: { Args: { p_days?: number }; Returns: Json }
       get_public_receipt: { Args: { p_token: string }; Returns: Json }
       get_public_statement: { Args: { p_token: string }; Returns: Json }
+      get_sales_feed: {
+        Args: { p_limit?: number }
+        Returns: {
+          amount: number | null
+          course_name: string | null
+          happened_at: string
+          id: string
+          kind: string
+          staff_id: string
+          staff_name: string
+          university_name: string | null
+        }[]
+      }
       get_staff_leaderboard:
         | {
             Args: {

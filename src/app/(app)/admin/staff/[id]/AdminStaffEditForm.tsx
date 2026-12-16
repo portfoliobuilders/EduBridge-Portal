@@ -49,12 +49,12 @@ export function AdminStaffEditForm({
 
   // Attendance Settings
   const [officeId, setOfficeId] = useState(attendanceSettings?.office_id || (offices[0]?.id || ''))
-  const [shiftStart, setShiftStart] = useState(attendanceSettings?.shift_start?.substring(0, 5) || '09:00')
+  const [shiftStart, setShiftStart] = useState(attendanceSettings?.shift_start?.substring(0, 5) || '10:00')
   const [shiftEnd, setShiftEnd] = useState(attendanceSettings?.shift_end?.substring(0, 5) || '18:00')
   const [graceMinutes, setGraceMinutes] = useState(attendanceSettings?.grace_minutes ?? 15)
   const [attendanceRequired, setAttendanceRequired] = useState(attendanceSettings?.attendance_required ?? true)
   const [allowFieldPunch, setAllowFieldPunch] = useState(attendanceSettings?.allow_field_punch ?? false)
-  const [weeklyOff, setWeeklyOff] = useState<number[]>(attendanceSettings?.weekly_off || [5])
+  const [weeklyOff, setWeeklyOff] = useState<number[]>(attendanceSettings?.weekly_off || [0, 6])
 
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)

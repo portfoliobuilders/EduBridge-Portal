@@ -39,7 +39,7 @@ export default async function AttendancePage() {
       leaves: [],
       regularizations: [],
       holidays: [],
-      settings: { weekly_off: [5] },
+      settings: { weekly_off: [0, 6] },
       summary: {
         totalWorkedMinutes: 0,
         daysPresent: 0,

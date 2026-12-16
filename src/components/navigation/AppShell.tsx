@@ -37,6 +37,8 @@ import {
 } from '@/components/ui/dialog'
 import { GlobalSearchDialog } from '@/components/GlobalSearchDialog'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { InstallAppCard } from '@/components/pwa/InstallAppCard'
+import { SalesFeedToasts } from '@/components/sales-feed/SalesFeed'
 import { HomePunchCard } from '@/components/attendance/HomePunchCard'
 import { CelebrantTopStrip } from '@/components/celebrations/CelebrantTopStrip'
 import { CelebrationBanner } from '@/components/celebrations/CelebrationBanner'
@@ -134,8 +136,6 @@ export function AppShell({
     { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
     { href: '/reports', label: 'Reports', icon: FileBarChart },
     ...(isAdminOrAbove ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
-    { href: '/profile', label: 'My Profile', icon: User },
-    { href: '/notifications', label: 'Notifications', icon: Bell },
   ]
 
   return (
@@ -229,8 +229,11 @@ export function AppShell({
             <div className="flex items-start justify-between gap-2">
               <Link
                 href="/profile"
-                className="flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-85 transition-opacity group"
-                title="View your profile & preferences"
+                aria-current={pathname?.startsWith('/profile') ? 'page' : undefined}
+                className={`flex items-center gap-2.5 min-w-0 flex-1 rounded-xl -m-1.5 p-1.5 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] ${
+                  pathname?.startsWith('/profile') ? 'bg-[#E6F6F2]' : 'hover:bg-[#F5F6F6]'
+                }`}
+                title="Your profile & preferences"
               >
                 <div className="w-9 h-9 rounded-full bg-[#00A57E] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden relative ring-2 ring-[#E6F6F2]">
                   {profile.avatar_url ? (
@@ -289,7 +292,7 @@ export function AppShell({
         <CelebrantTopStrip celebration={selfCelebration} />
 
         {/* Mobile Top Header (< 1024px): Logo + Notifications + Search */}
-        <header className="lg:hidden h-16 bg-white border-b border-[#E4E7E7] px-4 flex items-center justify-between sticky top-0 z-20">
+        <header className="lg:hidden h-16 bg-white border-b border-[#E4E7E7] px-[max(1rem,env(safe-area-inset-left))] flex items-center justify-between sticky top-0 z-20">
           <Link href="/" className="inline-flex items-center">
             <Image
               src="/brand/edubridge-logo-color.svg"
@@ -319,12 +322,17 @@ export function AppShell({
         <CelebrationBanner celebrations={enrichedCelebrations} />
 
         {/* Page Children (mobile padded for bottom nav + FAB) */}
+        {/* Live team sales pop-ups ("kill feed"), on every page */}
+        <SalesFeedToasts userId={profile.id} />
+
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8">
+          {/* Listener mounted on every page (install prompt fires once per load); card shows on Home only */}
+          <InstallAppCard visible={pathname === '/'} />
           {children}
         </main>
 
         {/* Mobile Bottom Navigation (< 1024px): 2 + FAB + 2 Layout */}
-        <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E4E7E7] z-30 pb-[env(safe-area-inset-bottom)] h-16 flex items-center justify-around px-2">
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E4E7E7] z-30 pb-[env(safe-area-inset-bottom)] h-[calc(4rem+env(safe-area-inset-bottom))] box-border flex items-center justify-around px-[max(0.5rem,env(safe-area-inset-left))]">
           {/* 1. Home */}
           <Link
             href="/"

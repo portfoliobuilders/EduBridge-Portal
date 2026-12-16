@@ -33,7 +33,9 @@ export const viewport: Viewport = {
   themeColor: '#00A57E',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale: blocking pinch-zoom fails WCAG 1.4.4. Inputs are 16px on mobile,
+  // so iOS will not auto-zoom on focus anyway.
+  viewportFit: 'cover',
 }
 
 export const metadata: Metadata = {
