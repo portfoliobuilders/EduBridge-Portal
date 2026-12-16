@@ -36,6 +36,12 @@ export async function resetPasswordAction(
   const { error } = await supabase.auth.updateUser({ password: result.data.password })
 
   if (error) {
+    if (error.code === 'same_password') {
+      return {
+        error:
+          'That is already your current password, so nothing needs to change. You can sign in with it now, or choose a different one.',
+      }
+    }
     return { error: error.message }
   }
 
