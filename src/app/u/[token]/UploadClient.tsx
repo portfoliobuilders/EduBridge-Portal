@@ -8,9 +8,10 @@ import {
   AlertCircle,
   FileText,
   Loader2,
-  Info,
-  ShieldCheck,
+  Lightbulb,
+  PartyPopper,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { processFileForUpload, formatFileSize } from '@/lib/documents/client-compress'
 
 interface DocumentTypeItem {
@@ -25,7 +26,8 @@ interface UploadClientProps {
   token: string
   firstName: string
   requestedTypes: DocumentTypeItem[]
-  expiresAt: string
+  /** Pre-formatted on the server in Asia/Dubai, so server and client render the same text. */
+  expiresLabel: string
 }
 
 interface SessionUpload {
@@ -40,7 +42,7 @@ export function UploadClient({
   token,
   firstName,
   requestedTypes,
-  expiresAt,
+  expiresLabel,
 }: UploadClientProps) {
   const [activeUploads, setActiveUploads] = useState<Record<string, boolean>>({})
   const [compressingState, setCompressingState] = useState<Record<string, string>>({})
@@ -53,11 +55,6 @@ export function UploadClient({
   const cameraInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const galleryInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
 
-  const expiryFormatted = new Date(expiresAt).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
 
   const handleFileSelected = async (docType: DocumentTypeItem, file: File) => {
     const typeId = docType.id
@@ -128,130 +125,192 @@ export function UploadClient({
     }
   }
 
+
+  const doneCount = requestedTypes.filter((t) => uploadedSession.some((u) => u.documentTypeId === t.id)).length
+  const total = requestedTypes.length
+  const allDone = doneCount === total
+
   return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <div className="bg-white border border-[#E4E7E7] rounded-2xl p-6 shadow-sm space-y-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-6 w-6 text-[#00A57E]" />
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0A0A0A]">
-            Welcome, {firstName}!
-          </h1>
-        </div>
-        <p className="text-sm text-[#0A0A0A] leading-relaxed">
-          Please upload your requested documents securely to EduBridge Education. This link is valid until{' '}
-          <span className="font-semibold text-[#00A57E]" suppressHydrationWarning>{expiryFormatted}</span>.
+    <div className="space-y-5">
+      {/* Intro */}
+      <section className="rounded-2xl border border-[#E4E7E7] bg-white p-5 shadow-xs sm:p-6">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-[#0A0A0A]">Hi {firstName},</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-[#6B7272]">
+          Please upload the {total === 1 ? 'document' : `${total} documents`} below. This link works until{' '}
+          <span className="font-semibold text-[#0A0A0A]">{expiresLabel}</span>.
         </p>
 
-        {/* Tips Box */}
-        <div className="bg-[#E6F6F2] border border-[#CCEDE5] rounded-xl p-3.5 flex items-start gap-3 text-xs text-[#00805F] leading-relaxed">
-          <Info className="h-4 w-4 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-semibold">Helpful Tips: </span>
-            Use good light, place the document flat, all 4 corners visible. PDFs must be under 2 MB.
+        {/* Progress */}
+        <div className="mt-5">
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="font-semibold text-[#0A0A0A]">Your progress</span>
+            <span className="tabular-nums text-[#6B7272]" aria-live="polite">
+              {doneCount} of {total} uploaded
+            </span>
+          </div>
+          <div
+            className="mt-2 h-2 overflow-hidden rounded-full bg-[#E4E7E7]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={doneCount}
+            aria-label="Documents uploaded"
+          >
+            <div
+              className="h-full rounded-full bg-[#00A57E] transition-[width] duration-500"
+              style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }}
+            />
           </div>
         </div>
-      </div>
 
-      {/* Requested Document Cards */}
-      <div className="space-y-4">
-        {requestedTypes.map((docType) => {
+        {/* Tips */}
+        <div className="mt-5 rounded-xl bg-[#E6F6F2] p-4">
+          <p className="flex items-center gap-2 text-xs font-semibold text-[#00805F]">
+            <Lightbulb className="h-4 w-4" aria-hidden />
+            For a clear scan
+          </p>
+          <ul className="mt-2 space-y-1 pl-6 text-xs leading-relaxed text-[#00805F] list-disc marker:text-[#00A57E]">
+            <li>Use good light and place the document flat</li>
+            <li>Keep all 4 corners inside the photo</li>
+            <li>PDFs must be under 2 MB</li>
+          </ul>
+        </div>
+      </section>
+
+      {allDone && (
+        <section
+          className="flex items-start gap-3 rounded-2xl border border-[#00A57E] bg-[#E6F6F2] p-4"
+          role="status"
+        >
+          <PartyPopper className="mt-0.5 h-5 w-5 shrink-0 text-[#00805F]" aria-hidden />
+          <div>
+            <p className="text-sm font-semibold text-[#0A0A0A]">All documents received, thank you!</p>
+            <p className="mt-0.5 text-xs text-[#00805F]">
+              You can close this page. You can still add more files below until the link expires.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* Requested documents */}
+      <ol className="space-y-4">
+        {requestedTypes.map((docType, index) => {
           const typeId = docType.id
           const isUploading = activeUploads[typeId]
           const compressText = compressingState[typeId]
           const errorText = errorMessages[typeId]
           const sessionFiles = uploadedSession.filter((u) => u.documentTypeId === typeId)
+          const isDone = sessionFiles.length > 0
           const isIdProof = docType.slug === 'id-proof-aadhaar-passport'
           const selectedIdProof = idProofChoices[typeId] || 'aadhaar_masked'
           const isOther = docType.slug === 'other'
 
           return (
-            <div
+            <li
               key={docType.id}
-              className="bg-white border border-[#E4E7E7] rounded-2xl p-5 shadow-xs transition hover:border-[#00A57E]/50 space-y-4"
+              className={cn(
+                'rounded-2xl border bg-white p-4 shadow-xs transition-colors sm:p-5',
+                isDone ? 'border-[#00A57E]' : 'border-[#E4E7E7]'
+              )}
             >
-              {/* Card Header */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-base text-[#0A0A0A]">{docType.name}</h3>
-                    {sessionFiles.length > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00A57E] bg-[#E6F6F2] px-2 py-0.5 rounded-full">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Uploaded ({sessionFiles.length})
-                      </span>
-                    )}
+              {/* Header: step number, name, status */}
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums',
+                    isDone ? 'bg-[#00A57E] text-white' : 'bg-[#F5F6F6] text-[#6B7272]'
+                  )}
+                >
+                  {isDone ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <h2 className="text-base font-semibold leading-snug text-[#0A0A0A]">{docType.name}</h2>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                        isDone ? 'bg-[#E6F6F2] text-[#00805F]' : 'bg-[#F5F6F6] text-[#6B7272]'
+                      )}
+                    >
+                      {isDone ? `Uploaded${sessionFiles.length > 1 ? ` (${sessionFiles.length})` : ''}` : 'Needed'}
+                    </span>
                   </div>
                   {docType.helper_text && (
-                    <p className="text-xs text-[#6B7272] leading-relaxed">{docType.helper_text}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#6B7272]">{docType.helper_text}</p>
                   )}
                 </div>
               </div>
 
-              {/* ID Proof Selector */}
-              {isIdProof && (
-                <div className="space-y-2 pt-1 pb-1">
-                  <label className="text-xs font-semibold text-[#0A0A0A] block">
-                    Select Document Type to Upload:
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setIdProofChoices((prev) => ({ ...prev, [typeId]: 'aadhaar_masked' }))
-                      }
-                      className={`p-2.5 rounded-xl border text-xs font-medium text-center transition ${
-                        selectedIdProof === 'aadhaar_masked'
-                          ? 'border-[#00A57E] bg-[#E6F6F2] text-[#00805F] font-semibold'
-                          : 'border-[#E4E7E7] bg-white text-[#6B7272] hover:bg-[#F5F6F6]'
-                      }`}
-                    >
-                      Masked Aadhaar Card
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setIdProofChoices((prev) => ({ ...prev, [typeId]: 'passport' }))
-                      }
-                      className={`p-2.5 rounded-xl border text-xs font-medium text-center transition ${
-                        selectedIdProof === 'passport'
-                          ? 'border-[#00A57E] bg-[#E6F6F2] text-[#00805F] font-semibold'
-                          : 'border-[#E4E7E7] bg-white text-[#6B7272] hover:bg-[#F5F6F6]'
-                      }`}
-                    >
-                      Passport (Front & Back)
-                    </button>
-                  </div>
-                  {selectedIdProof === 'aadhaar_masked' && (
-                    <p className="text-[11px] text-[#B7791F] bg-amber-50 p-2 rounded-lg border border-amber-200">
-                      <strong>Important:</strong> Upload only the <strong>MASKED</strong> Aadhaar (only last 4 digits visible) downloaded from mAadhaar or myaadhaar.uidai.gov.in.
+              <div className="mt-4 space-y-3">
+                {/* ID proof choice */}
+                {isIdProof && (
+                  <div className="space-y-2">
+                    <p id={`idkind-${typeId}`} className="text-xs font-semibold text-[#0A0A0A]">
+                      Which ID are you uploading?
                     </p>
-                  )}
-                </div>
-              )}
+                    <div role="radiogroup" aria-labelledby={`idkind-${typeId}`} className="grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          ['aadhaar_masked', 'Masked Aadhaar'],
+                          ['passport', 'Passport'],
+                        ] as const
+                      ).map(([value, label]) => {
+                        const checked = selectedIdProof === value
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={checked}
+                            disabled={isUploading}
+                            onClick={() => setIdProofChoices((prev) => ({ ...prev, [typeId]: value }))}
+                            className={cn(
+                              'min-h-11 rounded-xl border px-3 text-sm font-medium transition-colors',
+                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-1',
+                              checked
+                                ? 'border-[#00A57E] bg-[#E6F6F2] text-[#00805F]'
+                                : 'border-[#E4E7E7] bg-white text-[#6B7272] hover:bg-[#F5F6F6]'
+                            )}
+                          >
+                            {label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <p className="rounded-lg bg-[#B7791F]/10 p-3 text-xs leading-relaxed text-[#8A5A14]">
+                      {selectedIdProof === 'aadhaar_masked' ? (
+                        <>
+                          Upload only the <strong>masked</strong> Aadhaar (last 4 digits visible), downloaded from
+                          mAadhaar or myaadhaar.uidai.gov.in.
+                        </>
+                      ) : (
+                        <>Upload the front and back pages of your passport.</>
+                      )}
+                    </p>
+                  </div>
+                )}
 
-              {/* Other Document Title Input */}
-              {isOther && (
-                <div className="space-y-1.5 pt-1">
-                  <label htmlFor={`title-${typeId}`} className="text-xs font-semibold text-[#0A0A0A]">
-                    Document Title:
-                  </label>
-                  <input
-                    id={`title-${typeId}`}
-                    type="text"
-                    placeholder="e.g. Experience Certificate, SOP, CV"
-                    value={otherTitles[typeId] || ''}
-                    onChange={(e) =>
-                      setOtherTitles((prev) => ({ ...prev, [typeId]: e.target.value }))
-                    }
-                    className="w-full text-xs p-2.5 border border-[#E4E7E7] rounded-xl focus:outline-none focus:border-[#00A57E]"
-                  />
-                </div>
-              )}
+                {/* Title for "Other" */}
+                {isOther && (
+                  <div className="space-y-1.5">
+                    <label htmlFor={`title-${typeId}`} className="text-xs font-semibold text-[#0A0A0A]">
+                      What is this document?
+                    </label>
+                    <input
+                      id={`title-${typeId}`}
+                      type="text"
+                      placeholder="e.g. Experience certificate, SOP, CV"
+                      value={otherTitles[typeId] || ''}
+                      disabled={isUploading}
+                      onChange={(e) => setOtherTitles((prev) => ({ ...prev, [typeId]: e.target.value }))}
+                      // 16px on phones so iOS doesn't zoom on focus
+                      className="h-11 w-full rounded-xl border border-[#E4E7E7] px-3 text-base text-[#0A0A0A] placeholder:text-[#6B7272]/70 focus:border-[#00A57E] focus:outline-none focus:ring-2 focus:ring-[#00A57E]/20 sm:text-sm"
+                    />
+                  </div>
+                )}
 
-              {/* Upload Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                {/* 1. Camera Input */}
+                {/* Hidden inputs */}
                 <input
                   type="file"
                   accept="image/*"
@@ -267,17 +326,6 @@ export function UploadClient({
                   }}
                   disabled={isUploading}
                 />
-                <button
-                  type="button"
-                  onClick={() => cameraInputRefs.current[typeId]?.click()}
-                  disabled={isUploading}
-                  className="h-11 px-4 rounded-xl border border-[#00A57E] text-[#00805F] hover:bg-[#E6F6F2] font-semibold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span>Take photo</span>
-                </button>
-
-                {/* 2. Gallery / File Input */}
                 <input
                   type="file"
                   accept="image/jpeg,image/jpg,image/png,application/pdf,image/heic,image/heif"
@@ -292,73 +340,81 @@ export function UploadClient({
                   }}
                   disabled={isUploading}
                 />
-                <button
-                  type="button"
-                  onClick={() => galleryInputRefs.current[typeId]?.click()}
-                  disabled={isUploading}
-                  className="h-11 px-4 rounded-xl bg-[#00A57E] hover:bg-[#00805F] text-white font-semibold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
-                >
-                  <Upload className="h-4 w-4" />
-                  <span>Choose from gallery / files</span>
-                </button>
-              </div>
 
-              {/* Status & Progress Feedback */}
-              {isUploading && (
-                <div className="flex items-center gap-2 p-3 bg-[#E6F6F2] rounded-xl text-xs text-[#00805F]">
-                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                  <span>{compressText || 'Processing upload...'}</span>
-                </div>
-              )}
+                {/* Actions: side by side even at 375px (short labels) */}
+                {isUploading ? (
+                  <div
+                    className="flex min-h-11 items-center gap-2 rounded-xl bg-[#E6F6F2] px-3 py-2.5 text-sm text-[#00805F]"
+                    role="status"
+                  >
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                    <span>{compressText || 'Uploading…'}</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => cameraInputRefs.current[typeId]?.click()}
+                      className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#00A57E] px-3 text-sm font-semibold text-[#00805F] transition-colors hover:bg-[#E6F6F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-1"
+                    >
+                      <Camera className="h-4 w-4" aria-hidden />
+                      Take photo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => galleryInputRefs.current[typeId]?.click()}
+                      className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#00A57E] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#00805F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A57E] focus-visible:ring-offset-1"
+                    >
+                      <Upload className="h-4 w-4" aria-hidden />
+                      {isDone ? 'Add another' : 'Upload file'}
+                    </button>
+                  </div>
+                )}
 
-              {/* Error Message */}
-              {errorText && (
-                <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-destructive">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{errorText}</span>
-                </div>
-              )}
+                {errorText && (
+                  <div
+                    className="flex items-start gap-2 rounded-xl border border-[#C53030]/30 bg-[#C53030]/5 p-3 text-sm text-[#C53030]"
+                    role="alert"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                    <span className="leading-relaxed">{errorText}</span>
+                  </div>
+                )}
 
-              {/* Session Uploaded Thumbnails (this session only, upload-only) */}
-              {sessionFiles.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-[#E4E7E7]/60">
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                    Uploaded this session:
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {/* Files sent in this visit */}
+                {isDone && (
+                  <ul className="space-y-2 border-t border-[#E4E7E7] pt-3">
                     {sessionFiles.map((item) => (
-                      <div
+                      <li
                         key={item.id}
-                        className="flex items-center gap-2.5 p-2 bg-[#F5F6F6] rounded-xl border border-[#E4E7E7]"
+                        className="flex items-center gap-3 rounded-xl border border-[#E4E7E7] bg-[#F5F6F6] p-2"
                       >
                         {item.previewUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={item.previewUrl}
-                            alt={item.fileName}
-                            className="h-9 w-9 object-cover rounded-md shrink-0 border border-[#E4E7E7]"
+                            alt=""
+                            className="h-10 w-10 shrink-0 rounded-lg border border-[#E4E7E7] object-cover"
                           />
                         ) : (
-                          <div className="h-9 w-9 bg-white rounded-md flex items-center justify-center shrink-0 border border-[#E4E7E7] text-muted-foreground">
-                            <FileText className="h-5 w-5" />
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E4E7E7] bg-white text-[#6B7272]">
+                            <FileText className="h-5 w-5" aria-hidden />
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium text-[#0A0A0A] truncate">
-                            {item.fileName}
-                          </p>
-                          <p className="text-[11px] text-[#6B7272]">{item.sizeFormatted}</p>
+                          <p className="truncate text-sm font-medium text-[#0A0A0A]">{item.fileName}</p>
+                          <p className="text-xs tabular-nums text-[#6B7272]">{item.sizeFormatted} · sent</p>
                         </div>
-                        <CheckCircle2 className="h-4 w-4 text-[#00A57E] shrink-0 mr-1" />
-                      </div>
+                        <CheckCircle2 className="mr-1 h-5 w-5 shrink-0 text-[#00A57E]" aria-label="Uploaded" />
+                      </li>
                     ))}
-                  </div>
-                </div>
-              )}
-            </div>
+                  </ul>
+                )}
+              </div>
+            </li>
           )
         })}
-      </div>
+      </ol>
     </div>
   )
 }
